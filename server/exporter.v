@@ -1,0 +1,85 @@
+module server
+
+import crypto.sha256
+import encoding.html
+import strings
+import studio.core
+import studio.viz
+
+// BundleExportConfig configures static `.vnb.json` and HTML-fragment export for `vlang-science.github.io`.
+@[params]
+pub struct BundleExportConfig {
+pub:
+	embed_title          string
+	include_svg_previews bool          = true
+	theme                viz.ThemeMode = .auto
+}
+
+// StaticBundle holds precomputed, read-only notebook artifacts safe for public static websites.
+pub struct StaticBundle {
+pub:
+	vnb_json      string
+	html_fragment string
+	manifest_json string
+	bundle_sha256 string
+}
+
+fn escape_json_for_script_tag(json_str string) string {
+	return json_str.replace('</', '<\\/')
+}
+
+// export_static_bundle executes dirty cells under `SandboxPolicy` and emits a zero-execution static HTML+JSON bundle.
+pub fn export_static_bundle(nb core.Notebook, cfg BundleExportConfig) !StaticBundle {
+	core.validate_policy(nb.policy)!
+	mut work := core.Notebook{
+		id:             nb.id
+		schema_version: nb.schema_version
+		title:          nb.title
+		description:    nb.description
+		policy:         nb.policy
+		cells:          nb.cells.clone()
+		metadata:       nb.metadata.clone()
+	}
+	core.run_notebook(mut work, true)!
+	vnb := work.to_vnb_json()
+	title := if cfg.embed_title.trim_space().len > 0 { cfg.embed_title } else { work.title }
+
+	mut sb := strings.new_builder(4096)
+	sb.writeln('<section class="vnb-studio-bundle" data-schema="${html.escape(work.schema_version)}" data-execution-mode="static-precomputed" aria-label="${html.escape(title)}">')
+	sb.writeln('  <header class="vnb-bundle-header">')
+	sb.writeln('    <h2>${html.escape(title)}</h2>')
+	sb.writeln('    <p class="vnb-bundle-desc">${html.escape(work.description)}</p>')
+	sb.writeln('    <p class="vnb-sandbox-badge">Static Precomputed Bundle &middot; Zero Unrestricted Native Execution</p>')
+	sb.writeln('  </header>')
+
+	for c in work.cells {
+		deps := if c.depends_on.len == 0 { 'root' } else { c.depends_on.join(', ') }
+		sb.writeln('  <article class="vnb-cell" data-cell-id="${html.escape(c.id)}" data-kernel="${html.escape(c.kernel)}">')
+		sb.writeln('    <div class="vnb-cell-meta"><strong>${html.escape(if c.title.len > 0 {
+			c.title
+		} else {
+			c.id
+		})}</strong> <code>${html.escape(c.kernel)}</code> <span>deps: ${html.escape(deps)}</span></div>')
+		if c.output.text.len > 0 {
+			sb.writeln('    <pre class="vnb-cell-text">${html.escape(c.output.text)}</pre>')
+		}
+		if cfg.include_svg_previews && c.output.svg.len > 0 {
+			sb.writeln('    <div class="vnb-cell-svg">${c.output.svg}</div>')
+		}
+		sb.writeln('    <footer class="vnb-cell-digest">sha256: <code>${html.escape(c.output.digest_sha256)}</code></footer>')
+		sb.writeln('  </article>')
+	}
+
+	sb.writeln('  <script type="application/json" class="vnb-notebook-data">${escape_json_for_script_tag(vnb)}</script>')
+	sb.writeln('</section>')
+
+	fragment := sb.str()
+	digest := sha256.hexhash('${vnb}\n---\n${fragment}')
+	manifest := '{"schema_version":"${work.schema_version}","notebook_id":"${work.id}","cell_count":${work.cells.len},"execution_mode":"static-precomputed","allow_shell":false,"allow_network":false,"allow_arbitrary_codegen":false,"bundle_sha256":"${digest}"}'
+	return StaticBundle{
+		vnb_json:      vnb
+		html_fragment: fragment
+		manifest_json: manifest
+		bundle_sha256: digest
+	}
+}

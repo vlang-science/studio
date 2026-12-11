@@ -1,0 +1,35 @@
+name: 🚀 Feature Request
+description: Suggest a new reactive kernel, WCAG visualizer, or Studio server/export capability
+title: "(short issue description)"
+labels: [feature-request]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the feature
+      description: A clear and concise description of the proposed capability and target package (`core/`, `viz/`, `server/`).
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use Case & Sandbox Contract
+      description: Why is this needed, and how does it preserve `SandboxPolicy` (zero arbitrary shell/network/codegen) and WCAG 2.2 AA compliance?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Design
+      description: Sketch public V APIs and verification strategy.
+    validations:
+      required: false
+  - type: checkboxes
+    id: ack
+    attributes:
+      label: Acknowledgements
+      options:
+        - label: I aligned this scope with `AGENTS.md` and `docs/SANDBOX_SECURITY.md`
+          required: true
+        - label: I may be able to implement this feature request
+          required: false

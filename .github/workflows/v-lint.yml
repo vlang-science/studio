@@ -1,0 +1,120 @@
+name: V Lint
+
+env:
+  VJOBS: '1'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: V Lint Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Studio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          path: studio
+
+      - name: Checkout VSL dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vsl
+          ref: v0.2.0-beta.6
+          path: vsl
+
+      - name: Checkout VTL dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vtl
+          ref: v0.2.0-beta.6
+          path: vtl
+
+      - name: Checkout VQL dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vql
+          ref: v0.3.0
+          path: vql
+
+      - name: Checkout VDL dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vdl
+          ref: main
+          path: vdl
+
+      - name: Checkout VSciML dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vsciml
+          ref: main
+          path: vsciml
+
+      - name: Checkout VSim dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vsim
+          ref: main
+          path: vsim
+
+      - name: Audit public documentation
+        run: python3 studio/tools/audit_public_docs.py --root studio --summary
+
+      - name: Check test runner syntax
+        run: bash -n studio/bin/test
+
+      - name: Setup V
+        uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
+        with:
+          version: 60dc7622e6bc12996707172281b0e2dc8ee8445a
+
+      - name: Setup V modules
+        run: |
+          mkdir -p "$HOME/.vmodules"
+          cp -a ./studio "$HOME/.vmodules/studio"
+          cp -a ./vsl "$HOME/.vmodules/vsl"
+          cp -a ./vtl "$HOME/.vmodules/vtl"
+          cp -a ./vql "$HOME/.vmodules/vql"
+          cp -a ./vdl "$HOME/.vmodules/vdl"
+          cp -a ./vsciml "$HOME/.vmodules/vsciml"
+          cp -a ./vsim "$HOME/.vmodules/vsim"
+
+      - name: Check V formatting
+        run: |
+          mapfile -t v_files < <(git -C "$HOME/.vmodules/studio" ls-files '*.v')
+          for i in "${!v_files[@]}"; do
+            v_files[i]="./studio/${v_files[i]}"
+          done
+          cd "$HOME/.vmodules"
+          v -no-parallel fmt -verify "${v_files[@]}"
+
+      - name: Check Markdown
+        run: |
+          mapfile -t md_files < <(git -C "$HOME/.vmodules/studio" ls-files '*.md')
+          for i in "${!md_files[@]}"; do
+            md_files[i]="./studio/${md_files[i]}"
+          done
+          cd "$HOME/.vmodules"
+          v -no-parallel check-md -hide-warnings "${md_files[@]}"

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="studio-title studio-desc">
+  <title id="studio-title">Vlang Science Studio — Reactive Notebooks &amp; Scientific Visualization</title>
+  <desc id="studio-desc">Official V emblem inside an interactive reactive notebook canvas with cell-status nodes, a run badge, and a live scientific plot curve in coral-orange, amber, and teal on a transparent background.</desc>
+  <defs>
+    <linearGradient id="studio-v-left" x1="15%" y1="5%" x2="75%" y2="95%">
+      <stop offset="0%" stop-color="#6998D4"/>
+      <stop offset="100%" stop-color="#4A79B8"/>
+    </linearGradient>
+    <linearGradient id="studio-v-right" x1="85%" y1="5%" x2="25%" y2="95%">
+      <stop offset="0%" stop-color="#516E94"/>
+      <stop offset="100%" stop-color="#3B5373"/>
+    </linearGradient>
+    <linearGradient id="studio-coral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="studio-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="studio-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="studio-frame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="52%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="studio-plot" gradientUnits="userSpaceOnUse" x1="96" y1="298" x2="416" y2="298">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="50%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="studio-divider" gradientUnits="userSpaceOnUse" x1="68" y1="146" x2="444" y2="146">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="50%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+
+    <!-- Knockout on V where front live plot trace weaves across -->
+    <mask id="studio-v-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <path d="M 96 346 L 178 294 L 250 326 L 336 250 L 416 272" fill="none" stroke="black" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+
+    <!-- Knockout on back reactive notebook grid behind V -->
+    <mask id="studio-back-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <g transform="translate(131, 144) scale(0.50)" fill="black" stroke="black" stroke-width="20" stroke-linejoin="round">
+        <path d="M 318.422 453.543 L 463.705 49.541 C 466.168 42.689 462.285 37.693 455.037 38.392 L 340.786 49.398 C 333.539 50.097 325.71 56.246 323.316 63.121 L 188.843 449.216 C 186.447 456.091 190.414 461.673 197.695 461.673 L 308.901 461.673 C 312.541 461.673 316.497 458.893 317.729 455.466 L 318.422 453.543 Z"/>
+        <path d="M 44.963 38.392 L 159.214 49.398 C 166.461 50.097 174.298 56.243 176.704 63.115 L 314.022 455.448 C 315.224 458.885 313.245 461.673 309.604 461.673 L 197.695 461.673 C 190.414 461.673 182.502 456.111 180.038 449.259 L 36.295 49.541 C 33.832 42.689 37.715 37.693 44.963 38.392 Z"/>
+      </g>
+    </mask>
+
+    <!-- Knockout on top-right frame corner for the Run cell badge -->
+    <mask id="studio-frame-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <circle cx="426" cy="96" r="36" fill="black"/>
+    </mask>
+  </defs>
+
+  <!-- 1. Back reactive notebook cell guides -->
+  <g mask="url(#studio-back-knockout)" fill="none" stroke-linecap="round">
+    <line x1="68" y1="146" x2="444" y2="146" stroke="url(#studio-divider)" stroke-width="10" opacity="0.62"/>
+    <line x1="176" y1="158" x2="176" y2="424" stroke="#7B93B2" stroke-width="6.5" stroke-dasharray="8 9" opacity="0.42"/>
+    <line x1="336" y1="158" x2="336" y2="424" stroke="#7B93B2" stroke-width="6.5" stroke-dasharray="8 9" opacity="0.42"/>
+    <line x1="88" y1="240" x2="424" y2="240" stroke="#7B93B2" stroke-width="6.5" stroke-dasharray="8 9" opacity="0.38"/>
+  </g>
+
+  <!-- 2. Outer Notebook Workspace Frame -->
+  <rect x="68" y="84" width="376" height="352" rx="44" fill="none" stroke="url(#studio-frame)" stroke-width="18" mask="url(#studio-frame-mask)"/>
+
+  <!-- 3. Official V emblem -->
+  <g mask="url(#studio-v-knockout)">
+    <g transform="translate(131, 144) scale(0.50)">
+      <path d="M 318.422 453.543 L 463.705 49.541 C 466.168 42.689 462.285 37.693 455.037 38.392 L 340.786 49.398 C 333.539 50.097 325.71 56.246 323.316 63.121 L 188.843 449.216 C 186.447 456.091 190.414 461.673 197.695 461.673 L 308.901 461.673 C 312.541 461.673 316.497 458.893 317.729 455.466 L 318.422 453.543 Z" fill="url(#studio-v-right)"/>
+      <path d="M 244.0 278.0 L 258.5 268.0 L 323.5 453.0 L 309.0 461.673 L 300.0 456.0 Z" fill="#1E2D40" opacity="0.28"/>
+      <path d="M 44.963 38.392 L 159.214 49.398 C 166.461 50.097 174.298 56.243 176.704 63.115 L 314.022 455.448 C 315.224 458.885 313.245 461.673 309.604 461.673 L 197.695 461.673 C 190.414 461.673 182.502 456.111 180.038 449.259 L 36.295 49.541 C 33.832 42.689 37.715 37.693 44.963 38.392 Z" fill="url(#studio-v-left)"/>
+    </g>
+  </g>
+
+  <!-- 4. Foreground Live Scientific Plot Trace -->
+  <path d="M 96 346 L 178 294 L 250 326 L 336 250 L 416 272" fill="none" stroke="url(#studio-plot)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 5. Notebook Cell Toolbar Dots, Plot Points, and Reactive Run Badge -->
+  <g>
+    <!-- Header cell status dots -->
+    <circle cx="122" cy="115" r="10.5" fill="url(#studio-coral)"/>
+    <circle cx="154" cy="115" r="10.5" fill="url(#studio-amber)"/>
+    <circle cx="186" cy="115" r="10.5" fill="url(#studio-teal)"/>
+
+    <!-- Reactive Run cell badge -->
+    <circle cx="426" cy="96" r="28" fill="url(#studio-teal)"/>
+    <polygon points="418,82 442,96 418,110" fill="#FFFFFF" opacity="0.95"/>
+
+    <!-- Plotted data nodes -->
+    <circle cx="96" cy="346" r="11" fill="url(#studio-coral)"/>
+    <circle cx="96" cy="346" r="4.2" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="178" cy="294" r="11" fill="url(#studio-amber)"/>
+    <circle cx="178" cy="294" r="4.2" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="250" cy="326" r="11" fill="url(#studio-amber)"/>
+    <circle cx="250" cy="326" r="4.2" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="336" cy="250" r="11.5" fill="url(#studio-teal)"/>
+    <circle cx="336" cy="250" r="4.3" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="416" cy="272" r="11.5" fill="url(#studio-teal)"/>
+    <circle cx="416" cy="272" r="4.3" fill="#FFFFFF" opacity="0.92"/>
+  </g>
+</svg>
