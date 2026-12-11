@@ -157,7 +157,7 @@ pub fn (mut nb Notebook) add_cell(cell Cell) ! {
 		params:     sorted_str_map(cell.params)
 		source:     cell.source
 		status:     .dirty
-		output:     cell.output
+		output:     CellOutput{}
 		version:    if cell.version > 0 { cell.version } else { 1 }
 	}
 	nb.cells << clean_cell
@@ -426,8 +426,9 @@ pub fn notebook_from_vnb_json(raw string) !Notebook {
 	}
 	for c in dto.cells {
 		kind := kind_from_string(c.kind)!
-		st := status_from_string(c.status)!
+		_ = status_from_string(c.status)!
 		validate_kernel_request(dto.policy, c.kernel, dto.cells.len, c.params, c.source)!
+		// Untrusted .vnb.json must never bypass sandboxed execution with precomputed outputs.
 		nb.cells << Cell{
 			id:         c.id.trim_space()
 			title:      c.title
@@ -436,17 +437,8 @@ pub fn notebook_from_vnb_json(raw string) !Notebook {
 			depends_on: c.depends_on.clone()
 			params:     sorted_str_map(c.params)
 			source:     c.source
-			status:     st
-			output:     CellOutput{
-				mime:          c.output.mime
-				text:          c.output.text
-				json_payload:  c.output.json_payload
-				svg:           c.output.svg
-				metrics:       sorted_f64_map(c.output.metrics)
-				exec_ms:       c.output.exec_ms
-				byte_len:      c.output.byte_len
-				digest_sha256: c.output.digest_sha256
-			}
+			status:     .dirty
+			output:     CellOutput{}
 			version:    if c.version > 0 { c.version } else { 1 }
 		}
 	}

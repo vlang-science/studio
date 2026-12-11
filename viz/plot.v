@@ -238,11 +238,11 @@ pub fn render_heatmap_svg(cfg HeatmapConfig) !string {
 		for c in 0 .. cols {
 			val := cfg.values[r][c]
 			norm := (val - v_min) / span
-			// Quantized high-contrast fill ramps (keeps text legible in both themes)
+			// Quantized high-contrast fill ramps (all 4 cell text/fill pairs >= 4.5:1 WCAG 2.2 AA)
 			fill := if norm >= 0.75 {
-				'#0369a1'
+				'#0c4a6e'
 			} else if norm >= 0.50 {
-				'#0284c7'
+				'#0369a1'
 			} else if norm >= 0.25 {
 				'#7dd3fc'
 			} else {

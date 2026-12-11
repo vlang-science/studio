@@ -22,6 +22,12 @@ fn test_wcag_contrast_ratios_light_and_dark() {
 	for c in dark.series_colors {
 		assert contrast_ratio(c, dark.bg) or { panic(err) } >= 3.0
 	}
+
+	// Heatmap 4-band text/fill ramp pairs must all satisfy >= 4.5:1 WCAG 2.2 AA normal text
+	assert contrast_ratio('#ffffff', '#0c4a6e') or { panic(err) } >= 4.5
+	assert contrast_ratio('#ffffff', '#0369a1') or { panic(err) } >= 4.5
+	assert contrast_ratio('#0f172a', '#7dd3fc') or { panic(err) } >= 4.5
+	assert contrast_ratio('#0f172a', '#e0f2fe') or { panic(err) } >= 4.5
 }
 
 fn test_plot_svg_accessibility_and_escaping() {
@@ -53,10 +59,13 @@ fn test_heatmap_bloch_qec_tensor_svgs() {
 	hm := render_heatmap_svg(HeatmapConfig{
 		x_labels: ['q0', 'q1']
 		y_labels: ['t0', 't1']
-		values:   [[0.1, 0.9], [0.5, 0.2]]
+		values:   [[0.0, 0.35], [0.60, 1.0]]
 	}) or { panic(err) }
 	assert hm.contains('role="img"')
-	assert hm.contains('0.90')
+	assert hm.contains('0.60')
+	assert hm.contains('#0369a1')
+	assert hm.contains('#0c4a6e')
+	assert !hm.contains('#0284c7')
 
 	ts := render_tensor_summary_svg(TensorSummarySpec{
 		name:      'weights'

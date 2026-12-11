@@ -167,11 +167,16 @@ fn test_reactive_dirty_invalidation_and_vnb_json_determinism() {
 	assert sum2.executed_cells == ['ode', 'stats', 'plot']
 	assert sum2.skipped_cells == ['independent']
 
-	// Deterministic .vnb.json round-trip
+	// Deterministic .vnb.json round-trip: deserialization forces .dirty & clears outputs; re-execution yields identical digests
 	j1 := nb.to_vnb_json()
-	nb2 := notebook_from_vnb_json(j1) or { panic(err) }
+	mut nb2 := notebook_from_vnb_json(j1) or { panic(err) }
 	j2 := nb2.to_vnb_json()
-	assert j1 == j2
+	nb3 := notebook_from_vnb_json(j2) or { panic(err) }
+	assert j2 == nb3.to_vnb_json()
+	run_notebook(mut nb2, true) or { panic(err) }
+	for i in 0 .. nb.cells.len {
+		assert nb2.cells[i].output.digest_sha256 == nb.cells[i].output.digest_sha256
+	}
 
 	// Tampered .vnb.json enabling shell must be rejected
 	tampered := j1.replace('"allow_shell": false', '"allow_shell": true')
@@ -248,4 +253,30 @@ fn test_all_ecosystem_typed_kernels_end_to_end() {
 		assert c.output.digest_sha256.len == 64
 		assert c.output.byte_len > 0
 	}
+}
+
+fn test_untrusted_vnb_json_clears_precomputed_output_and_forces_dirty() {
+	mut nb := new_notebook(id: 'untrusted-load') or { panic(err) }
+	nb.add_cell(Cell{
+		id:     'stats'
+		kind:   .vsl_stats
+		kernel: 'vsl.stats_summary'
+		params: {
+			'values': '1.0,2.0,3.0'
+		}
+	}) or { panic(err) }
+	run_notebook(mut nb, false) or { panic(err) }
+
+	// Craft untrusted .vnb.json claiming status="executed" with XSS payload in output.svg
+	base_json := nb.to_vnb_json()
+	assert base_json.contains('"status": "executed"')
+	injected := base_json.replace('"svg": ""', '"svg": "<svg onload=alert(1)><script>alert(1)</script></svg>"')
+	assert injected != base_json
+
+	loaded := notebook_from_vnb_json(injected) or { panic(err) }
+	assert loaded.cells.len == 1
+	assert loaded.cells[0].status == .dirty
+	assert loaded.cells[0].output.svg == ''
+	assert loaded.cells[0].output.text == ''
+	assert loaded.cells[0].output.digest_sha256 == ''
 }

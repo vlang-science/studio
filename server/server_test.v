@@ -160,3 +160,55 @@ fn test_static_bundle_exporter_safe_for_portal() {
 	assert bundle.html_fragment.contains('<script type="application/json" class="vnb-notebook-data">')
 	assert !bundle.html_fragment.contains('<script>')
 }
+
+fn test_untrusted_vnb_json_svg_xss_cannot_bypass_execution_or_exporter() {
+	mut nb := sample_notebook()
+	core.run_notebook(mut nb, false) or { panic(err) }
+	raw_vnb := nb.to_vnb_json()
+	evil_svg := '<svg onload=alert(1)><script>alert(1)</script></svg>'
+	crafted_vnb := raw_vnb.replace('"svg": ""', '"svg": "${evil_svg}"')
+	assert crafted_vnb != raw_vnb
+
+	// 1. Loaded via core.notebook_from_vnb_json -> cleared & dirty -> export_static_bundle recomputes cleanly
+	loaded := core.notebook_from_vnb_json(crafted_vnb) or { panic(err) }
+	bundle := export_static_bundle(loaded, embed_title: 'Clean Recompute') or { panic(err) }
+	assert !bundle.html_fragment.contains('onload=')
+	assert !bundle.html_fragment.contains('<script>alert(1)</script>')
+
+	// 2. Submitting crafted .vnb.json to POST /api/notebook/run forces re-execution and drops XSS
+	mut handler := new_studio_handler(ServerConfig{}, sample_notebook()) or { panic(err) }
+	escaped_inner := crafted_vnb.replace('\\', '\\\\').replace('"', '\\"').replace('\n',
+		'\\n')
+	res := handler.handle(http.Request{
+		method: .post
+		url:    '/api/notebook/run'
+		header: http.new_header_from_map({
+			.host:         '127.0.0.1:8765'
+			.origin:       'http://127.0.0.1:8765'
+			.content_type: 'application/json'
+		})
+		data:   '{"only_dirty":true,"notebook_json":"${escaped_inner}"}'
+	})
+	assert res.status_code == 200
+	assert !res.body.contains('onload=alert(1)')
+	assert !res.body.contains('<script>alert(1)</script>')
+
+	// 3. Direct validate_safe_svg defense rejects active SVG payloads
+	if _ := validate_safe_svg(evil_svg) {
+		assert false, 'expected validate_safe_svg to reject script/onload payload'
+	}
+	if _ := validate_safe_svg('<svg ONCLICK="evil()"></svg>') {
+		assert false, 'expected validate_safe_svg to reject inline event handler'
+	}
+
+	// 4. Manifest JSON properly escapes notebook id quotes
+	mut nb_quote := core.new_notebook(id: 'nb-"quoted"') or { panic(err) }
+	nb_quote.add_cell(core.Cell{
+		id:     'm'
+		kind:   .markdown
+		kernel: 'markdown.render'
+		source: 'Safe text'
+	}) or { panic(err) }
+	b_quote := export_static_bundle(nb_quote) or { panic(err) }
+	assert b_quote.manifest_json.contains('nb-\\"quoted\\"')
+}

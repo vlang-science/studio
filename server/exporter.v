@@ -2,6 +2,7 @@ module server
 
 import crypto.sha256
 import encoding.html
+import json2
 import strings
 import studio.core
 import studio.viz
@@ -24,11 +25,67 @@ pub:
 	bundle_sha256 string
 }
 
+struct StaticBundleManifest {
+	schema_version          string
+	notebook_id             string
+	cell_count              int
+	execution_mode          string
+	allow_shell             bool
+	allow_network           bool
+	allow_arbitrary_codegen bool
+	bundle_sha256           string
+}
+
 fn escape_json_for_script_tag(json_str string) string {
 	return json_str.replace('</', '<\\/')
 }
 
-// export_static_bundle executes dirty cells under `SandboxPolicy` and emits a zero-execution static HTML+JSON bundle.
+fn has_inline_event_handler(lower_svg string) bool {
+	bytes := lower_svg.bytes()
+	mut i := 0
+	for i + 3 < bytes.len {
+		is_boundary := i == 0 || bytes[i - 1] in [` `, `\t`, `\n`, `\r`, `/`, `<`]
+		if is_boundary && bytes[i] == `o` && bytes[i + 1] == `n` {
+			mut j := i + 2
+			for j < bytes.len && bytes[j] >= `a` && bytes[j] <= `z` {
+				j++
+			}
+			if j > i + 2 {
+				for j < bytes.len && bytes[j] in [` `, `\t`, `\n`, `\r`] {
+					j++
+				}
+				if j < bytes.len && bytes[j] == `=` {
+					return true
+				}
+			}
+		}
+		i++
+	}
+	return false
+}
+
+// validate_safe_svg rejects active scripting elements, event handlers, or external scheme payloads inside SVG.
+pub fn validate_safe_svg(svg string) ! {
+	trimmed := svg.trim_space()
+	if trimmed.len == 0 {
+		return
+	}
+	lower := trimmed.to_lower()
+	if !(lower.starts_with('<?xml') || lower.starts_with('<svg')) || !lower.contains('</svg>') {
+		return error('exporter: invalid SVG root envelope')
+	}
+	for bad in ['<script', '</script', '<iframe', '<object', '<embed', '<foreignobject', 'javascript:',
+		'vbscript:', 'data:text/html'] {
+		if lower.contains(bad) {
+			return error('exporter: disallowed active SVG token `${bad}`')
+		}
+	}
+	if has_inline_event_handler(lower) {
+		return error('exporter: disallowed inline event handler attribute in SVG')
+	}
+}
+
+// export_static_bundle executes cells under `SandboxPolicy` and emits a zero-execution static HTML+JSON bundle.
 pub fn export_static_bundle(nb core.Notebook, cfg BundleExportConfig) !StaticBundle {
 	core.validate_policy(nb.policy)!
 	mut work := core.Notebook{
@@ -40,7 +97,8 @@ pub fn export_static_bundle(nb core.Notebook, cfg BundleExportConfig) !StaticBun
 		cells:          nb.cells.clone()
 		metadata:       nb.metadata.clone()
 	}
-	core.run_notebook(mut work, true)!
+	// Always recompute all cells from registered typed kernels under SandboxPolicy before HTML emission.
+	core.run_notebook(mut work, false)!
 	vnb := work.to_vnb_json()
 	title := if cfg.embed_title.trim_space().len > 0 { cfg.embed_title } else { work.title }
 
@@ -64,6 +122,7 @@ pub fn export_static_bundle(nb core.Notebook, cfg BundleExportConfig) !StaticBun
 			sb.writeln('    <pre class="vnb-cell-text">${html.escape(c.output.text)}</pre>')
 		}
 		if cfg.include_svg_previews && c.output.svg.len > 0 {
+			validate_safe_svg(c.output.svg)!
 			sb.writeln('    <div class="vnb-cell-svg">${c.output.svg}</div>')
 		}
 		sb.writeln('    <footer class="vnb-cell-digest">sha256: <code>${html.escape(c.output.digest_sha256)}</code></footer>')
@@ -75,7 +134,16 @@ pub fn export_static_bundle(nb core.Notebook, cfg BundleExportConfig) !StaticBun
 
 	fragment := sb.str()
 	digest := sha256.hexhash('${vnb}\n---\n${fragment}')
-	manifest := '{"schema_version":"${work.schema_version}","notebook_id":"${work.id}","cell_count":${work.cells.len},"execution_mode":"static-precomputed","allow_shell":false,"allow_network":false,"allow_arbitrary_codegen":false,"bundle_sha256":"${digest}"}'
+	manifest := json2.encode(StaticBundleManifest{
+		schema_version:          work.schema_version
+		notebook_id:             work.id
+		cell_count:              work.cells.len
+		execution_mode:          'static-precomputed'
+		allow_shell:             false
+		allow_network:           false
+		allow_arbitrary_codegen: false
+		bundle_sha256:           digest
+	})
 	return StaticBundle{
 		vnb_json:      vnb
 		html_fragment: fragment
