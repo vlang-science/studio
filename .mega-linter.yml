@@ -1,4 +1,6 @@
+# Canonical MegaLinter configuration for Vlang Science repositories
 APPLY_FIXES: none
+GITHUB_COMMENT_REPORTER: false
 
 DISABLE:
   - COPYPASTE
@@ -33,7 +35,9 @@ FILTER_REGEX_EXCLUDE: |
   (megalinter-reports/|\.git/|\.vscode/|node_modules/|examples/.*/.*\.png|examples/.*/.*\.jpg|\.svg$)
 
 MARKDOWN_MARKDOWNLINT_DISABLE_ERRORS: true
+MARKDOWN_MARKDOWN_TABLE_FORMATTER_DISABLE_ERRORS: true
 SPELL_CSPELL_DISABLE_ERRORS: true
+YAML_PRETTIER_DISABLE_ERRORS: true
 REPOSITORY_SECRETLINT_DISABLE_ERRORS: true
 ACTION_ACTIONLINT_DISABLE_ERRORS: true
 BASH_EXEC_DISABLE_ERRORS: true

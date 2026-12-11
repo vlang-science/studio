@@ -17,9 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   light/dark CSS variables, verified contrast ratios) for line/scatter/heatmap plots, `vtl` tensor
   summaries, `vql` Bloch-sphere & Steane QEC syndrome views, read-only `vpqc.migration` PQC risk
   reports (zero `vpqc` dependency), and AI agent/eval trace timelines.
-- `server/`: Loopback-only (`127.0.0.1`) `StudioHandler` with `Origin`/CSRF checks, security headers,
-  and strict `SandboxPolicy` enforcement, plus zero-execution static `.vnb.json` + HTML-fragment
-  bundle exporter for `vlang-science.github.io`.
+- `server/`: Loopback-only (`127.0.0.1`) `StudioHandler` with `Origin`/CSRF checks,
+  security headers, and strict `SandboxPolicy` enforcement, plus zero-execution static
+  `.vnb.json` + HTML-fragment bundle exporter for `vlang-science.github.io`.
 - Tooling & governance: `bin/test`, `tools/audit_public_docs.py`, `Makefile`, `dangerfile.js`,
   `.github/workflows/{ci,v-lint,danger,mega-linter}.yml`, `docs/ARCHITECTURE.md`,
   `docs/SANDBOX_SECURITY.md`, `docs/adr/ADR-001-studio-sandbox-and-reactive-dag.md`, 3 runnable

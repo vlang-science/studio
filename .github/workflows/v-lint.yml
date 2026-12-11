@@ -36,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
           repository: vlang-science/vsl
-          ref: v0.2.0-beta.6
+          ref: main
           path: vsl
 
       - name: Checkout VTL dependency
@@ -44,7 +44,7 @@ jobs:
         with:
           persist-credentials: false
           repository: vlang-science/vtl
-          ref: v0.2.0-beta.6
+          ref: main
           path: vtl
 
       - name: Checkout VQL dependency
@@ -52,7 +52,7 @@ jobs:
         with:
           persist-credentials: false
           repository: vlang-science/vql
-          ref: v0.3.0
+          ref: main
           path: vql
 
       - name: Checkout VDL dependency
