@@ -40,8 +40,8 @@ exporter across the Vlang Science ecosystem for V `0.5.3+`.
 - **Zero Direct `vpqc` Secrets:** `studio` never imports `vpqc` or handles private key material.
   `viz/pqc_report.v` consumes read-only JSON matching the `vpqc.migration.InventoryReport` schema.
 - **Safe Public Web Embeds:** `server.StudioHandler` binds exclusively to loopback `127.0.0.1`
-  with `Host` and `Origin` CSRF validation; `server.export_static_bundle` emits precomputed
-  HTML + `.vnb.json` fragments with zero executable `<script>` blocks for `vlang-science.github.io`.
+  with `Host` and `Origin` CSRF validation; `server.export_static_bundle` emits precomputed HTML
+  + `.vnb.json` fragments with zero executable `<script>` blocks for `vlang-science.github.io`.
 
 ## Installation
 

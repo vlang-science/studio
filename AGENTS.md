@@ -18,7 +18,8 @@ WCAG 2.2 AA pure-V scientific visualizer, and localhost studio server / static p
 - `studio` MUST NEVER execute arbitrary `v run`, `os.system`, shell commands, or unconstrained
   network fetches inside notebook cells. All execution routes through `core.SandboxPolicy` and
   registered deterministic typed kernels.
-- Downstream dependencies (`vsl`, `vtl`, `vql`, `vdl`, `vsciml`, `vsim`) MUST NEVER import `studio`.
+- Downstream dependencies (`vsl`, `vtl`, `vql`, `vdl`, `vsciml`, `vsim`) MUST NEVER import
+  `studio`.
 
 ---
 

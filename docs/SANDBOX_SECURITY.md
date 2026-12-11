@@ -20,7 +20,8 @@ Every `core.Notebook` and `server.StudioHandler` enforces `core.SandboxPolicy`:
 2. **DNS-rebinding protection:** Rejects any `Host` header outside `127.0.0.1`, `localhost`, or
    `[::1]`.
 3. **CSRF & Origin protection:** All state-changing routes (`POST`, `PUT`, `PATCH`, `DELETE`)
-   require an `Origin` header present in `cfg.allowed_origins` and `Content-Type: application/json`.
+   require an `Origin` header present in `cfg.allowed_origins` and
+   `Content-Type: application/json`.
 4. **Hardened response headers:** Sets `X-Content-Type-Options: nosniff`,
    `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: no-referrer`, and `Content-Security-Policy`.
 

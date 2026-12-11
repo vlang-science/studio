@@ -28,6 +28,6 @@ node --test studio/.github/danger/dangerfile.test.mjs
 
 - Document 100% of public declarations (`pub fn`, `pub struct`, `pub enum`, `pub type`,
   `pub interface`, `pub const`) with immediate `//` doc comments (`missing_public_docs=0`).
-- Never introduce arbitrary shell execution, arbitrary `v run` codegen, or outbound network calls in
-  notebook kernels.
+- Never introduce arbitrary shell execution, arbitrary `v run` codegen, or outbound network
+  calls in notebook kernels.
 - Keep all generated SVGs WCAG 2.2 AA compliant across light and dark themes.

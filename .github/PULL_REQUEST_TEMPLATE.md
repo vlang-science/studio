@@ -11,9 +11,11 @@ Closes #
 
 ## Sandbox, DAG & Accessibility
 - [ ] Changes fit into canonical modules documented in `AGENTS.md` and `docs/ARCHITECTURE.md`.
-- [ ] `SandboxPolicy` invariants remain intact (`allow_shell=false`, `allow_network=false`, `allow_arbitrary_codegen=false`).
+- [ ] `SandboxPolicy` invariants remain intact (`allow_shell=false`, `allow_network=false`,
+      `allow_arbitrary_codegen=false`).
 - [ ] Zero direct dependency on `vpqc` runtime secrets; read-only PQC reports only.
-- [ ] Any generated SVGs satisfy WCAG 2.2 AA (`role="img"`, `<title>`, `<desc>`, light/dark contrast >= 4.5:1 text / >= 3:1 graphical).
+- [ ] Any generated SVGs satisfy WCAG 2.2 AA (`role="img"`, `<title>`, `<desc>`,
+      light/dark contrast >= 4.5:1 text / >= 3:1 graphical).
 
 ## Verification Checklist
 - [ ] `v fmt -verify` passes on changed `.v` files

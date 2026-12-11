@@ -32,8 +32,8 @@ remote code execution and supply-chain risks.
 ### 3. Loopback HTTP Server & Zero-Execution Static Bundle Exporter (`server/`)
 - `StudioHandler` binds to `127.0.0.1` by default, rejects non-loopback `Host` headers and
   cross-origin `POST` requests, and allows synchronous unit testing via `handler.handle(req)`.
-- `export_static_bundle` generates self-contained precomputed HTML + `.vnb.json` fragments with zero
-  executable scripts for safe hosting on `vlang-science.github.io`.
+- `export_static_bundle` generates self-contained precomputed HTML + `.vnb.json` fragments with
+  zero executable scripts for safe hosting on `vlang-science.github.io`.
 
 ## Consequences
 
