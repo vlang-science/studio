@@ -1,0 +1,16 @@
+{
+  "name": "vlang-science-studio-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vulpi v0.14.0 desktop frontend for Vlang Science Studio",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0"
+  }
+}

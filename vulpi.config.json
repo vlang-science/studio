@@ -1,0 +1,66 @@
+{
+  "app_id": "io.vlangscience.studio",
+  "name": "Vlang Science Studio",
+  "version": "0.1.0",
+  "description": "Hard-sandboxed reactive scientific notebook DAG, WCAG 2.2 AA visualizers, and static portal exporter powered by Vulpi",
+  "entry": "desktop/cmd/main.v",
+  "distDir": "desktop/dist",
+  "frontendBuild": "npm --prefix desktop/frontend run build",
+  "plugins": ["storage", "osinfo"],
+  "windows": [
+    {
+      "id": "main",
+      "title": "Vlang Science Studio",
+      "width": 1280,
+      "height": 840,
+      "url": "vulpi://app/index.html",
+      "origins": ["vulpi://app"]
+    }
+  ],
+  "capabilities": {
+    "allowed_origins": ["vulpi://app"],
+    "allow": [
+      {
+        "window": "main",
+        "origins": ["vulpi://app"],
+        "commands": [
+          "studio.health",
+          "studio.kernels.list",
+          "studio.notebook.get",
+          "studio.notebook.load",
+          "studio.notebook.add_cell",
+          "studio.notebook.update_cell",
+          "studio.notebook.run",
+          "studio.notebook.export_bundle",
+          "studio.viz.pqc",
+          "studio.viz.trace",
+          "studio.workspace.save",
+          "studio.workspace.load",
+          "studio.workspace.list"
+        ]
+      }
+    ],
+    "deny": [
+      { "window": "*", "command": "fs.*", "origins": ["*"] },
+      { "window": "*", "command": "http.*", "origins": ["*"] },
+      { "window": "*", "command": "shell.*", "origins": ["*"] },
+      { "window": "*", "command": "os.system", "origins": ["*"] },
+      { "window": "*", "command": "os.execute", "origins": ["*"] }
+    ],
+    "remote": {
+      "allow_remote": false,
+      "allow_insecure_http": false,
+      "allowed_origins": [],
+      "navigation_allowlist": [],
+      "csp": "default-src 'self' vulpi:; script-src 'self' vulpi:; style-src 'self' 'unsafe-inline' vulpi:; img-src 'self' data: blob: vulpi:; font-src 'self' data: vulpi:; connect-src 'none'; object-src 'none'; base-uri 'self' vulpi:; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "bundle_id": "io.vlangscience.studio",
+    "icon": "assets/studio-logo.svg",
+    "category": "Science",
+    "license": "MIT",
+    "homepage": "https://vlang-science.github.io/studio/",
+    "maintainer": "Vlang Science Maintainers"
+  }
+}
