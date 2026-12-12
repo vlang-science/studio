@@ -103,7 +103,7 @@ test('warns on new top-level directories or new submodule v.mod files', () => {
 
 test('does not warn on known top-level directories', () => {
 	const detected = detectNewTopLevelDirs(
-		['core/notebook.v', 'viz/plot.v', 'server/server.v'],
+		['core/notebook.v', 'viz/plot.v', 'server/server.v', 'desktop/app.v'],
 		STUDIO_DANGER_CONFIG.knownTopLevelDirs
 	);
 	assert.deepEqual(detected.newTopLevelDirs, []);
@@ -112,7 +112,7 @@ test('does not warn on known top-level directories', () => {
 	const res = runEval(
 		{},
 		{
-			created_files: ['viz/extra.v', 'viz/extra_test.v'],
+			created_files: ['viz/extra.v', 'viz/extra_test.v', 'desktop/extra.v', 'desktop/extra_test.v'],
 			modified_files: [],
 		}
 	);

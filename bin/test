@@ -47,7 +47,7 @@ if [[ ${stats_mode} -eq 1 ]]; then
 fi
 
 if [[ ${examples_only} -eq 0 ]]; then
-    packages=(viz core server)
+    packages=(viz core server desktop)
     cd "${VMODULES_PARENT}"
     for pkg in "${packages[@]}"; do
         echo "==> Testing ./${STUDIO_DIRNAME}/${pkg}"

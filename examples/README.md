@@ -13,6 +13,8 @@ across all 6 Vlang Science domain packages (`vsl`, `vtl`, `vql`, `vdl`, `vsciml`
 3. **`static_portal_export/`** — Exercises `StudioHandler` CSRF/Origin/SandboxPolicy enforcement
    and exports a zero-execution static `.vnb.json` + HTML-fragment bundle for
    `vlang-science.github.io`.
+4. **`desktop_studio/`** — Exercises `StudioDesktopApp` over `vulpi.runtime.MockBackend` (default
+   headless smoke) or `vulpi.runtime.WebviewBackend` (`--gui` flag).
 
 Run any example from `~/.vmodules/`:
 

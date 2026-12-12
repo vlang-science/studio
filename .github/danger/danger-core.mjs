@@ -6,6 +6,7 @@ export const STUDIO_DANGER_CONFIG = {
 		'benchmarks',
 		'bin',
 		'core',
+		'desktop',
 		'docs',
 		'examples',
 		'server',

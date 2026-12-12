@@ -28,8 +28,9 @@
 </div>
 
 Hard-sandboxed reactive notebook DAG, pure-V **WCAG 2.2 AA** scientific/quantum/PQC/AI
-visualizers, loopback-only (`127.0.0.1`) HTTP studio server, and zero-execution static bundle
-exporter across the Vlang Science ecosystem for V `0.5.3+`.
+visualizers, native **Vulpi `v0.14.0`** desktop workbench, loopback-only (`127.0.0.1`) HTTP studio
+server, and zero-execution static bundle exporter across the Vlang Science ecosystem for V
+`0.5.3+`.
 
 ## Hard Sandbox & Security Guarantee
 
@@ -49,7 +50,8 @@ exporter across the Vlang Science ecosystem for V `0.5.3+`.
 v install https://github.com/vlang-science/studio
 ```
 
-If dependencies are not yet installed under `$HOME/.vmodules/`, install the Vlang Science stack:
+If dependencies are not yet installed under `$HOME/.vmodules/`, install the Vlang Science stack and
+Vulpi:
 
 ```bash
 v install https://github.com/vlang-science/vsl
@@ -58,6 +60,7 @@ v install https://github.com/vlang-science/vql
 v install https://github.com/vlang-science/vdl
 v install https://github.com/vlang-science/vsciml
 v install https://github.com/vlang-science/vsim
+v install https://github.com/vulpi-apps/vulpi
 ```
 
 ## Architecture
@@ -78,6 +81,7 @@ flowchart LR
     CORE["core/ (Reactive DAG + SandboxPolicy)"]
     VIZ["viz/ (WCAG 2.2 AA SVG + JSON)"]
     SRV["server/ (127.0.0.1 CSRF Server + Static Exporter)"]
+    DSK["desktop/ (Vulpi v0.14.0 IPC + Webview Workbench)"]
   end
 
   VSL --> CORE
@@ -90,6 +94,9 @@ flowchart LR
   VIZ --> CORE
   CORE --> SRV
   VIZ --> SRV
+  CORE --> DSK
+  VIZ --> DSK
+  SRV --> DSK
 ```
 
 | Package | Highlights |
@@ -97,6 +104,7 @@ flowchart LR
 | `studio.core` | Reactive `Notebook` DAG, Kahn topological sort, cycle rejection, transitive dirty invalidation, deterministic `.vnb.json`, SHA-256 output digests, and `SandboxPolicy` typed kernels. |
 | `studio.viz` | Pure-V **WCAG 2.2 AA** SVG + JSON visualizers (`role="img"`, `<title>`, `<desc>`, light/dark CSS variables, verified >= 4.5:1 text / >= 3:1 graphics contrast) for line/scatter/heatmap plots, `vtl` tensors, `vql` Bloch/QEC syndromes, read-only PQC risk reports, and AI eval traces. |
 | `studio.server` | Loopback-only (`127.0.0.1`) `StudioHandler` with `Origin`/CSRF guards + static `.vnb.json` & HTML-fragment exporter for `vlang-science.github.io`. |
+| `studio.desktop` | Native Vulpi `v0.14.0` desktop shell (`vulpi://app/` embedded frontend, zero-port `vulpi.ipc.Router`, deny-by-default `PermissionSet`, `vulpi.plugins.storage` workspace persistence, and headless `MockBackend` tests). |
 
 ## Quick Start
 
@@ -138,7 +146,9 @@ fn main() {
 ## Examples & Benchmarks
 
 - Examples: `examples/reactive_science_notebook`, `examples/quantum_pqc_ai_studio`,
-  `examples/static_portal_export`
+  `examples/static_portal_export`, `examples/desktop_studio`
+- Desktop GUI launch (requires GTK3 / WebKitGTK 4.1 on Linux):
+  `v -no-parallel -cc gcc run ./studio/desktop/cmd/main.v`
 - Benchmarks (`-prod`, `taskset -c 0`): [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md)
   (`python3 benchmarks/run_benchmarks.py`)
 - PNG logo asset: [`assets/studio-logo.png`](assets/studio-logo.png)
