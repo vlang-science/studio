@@ -292,7 +292,8 @@ jobs:
           bin_dir="${RUNNER_TEMP}/vulpi-bin"
           mkdir -p "$bin_dir"
           arc="${RUNNER_TEMP}/${VULPI_CLI_ASSET}"
-          curl -fsSL "https://github.com/vulpi-apps/vulpi/releases/download/${VULPI_CLI_VERSION}/${VULPI_CLI_ASSET}" -o "$arc"
+          repo_url="https://github.com/vulpi-apps/vulpi"
+          curl -fsSL "${repo_url}/releases/download/${VULPI_CLI_VERSION}/${VULPI_CLI_ASSET}" -o "$arc"
           if command -v sha256sum >/dev/null 2>&1; then
             echo "${VULPI_CLI_SHA256}  ${arc}" | sha256sum -c -
           else
@@ -315,7 +316,8 @@ jobs:
           $binDir = Join-Path $env:RUNNER_TEMP 'vulpi-bin'
           New-Item -ItemType Directory -Force $binDir | Out-Null
           $arc = Join-Path $env:RUNNER_TEMP $env:VULPI_CLI_ASSET
-          $url = "https://github.com/vulpi-apps/vulpi/releases/download/$($env:VULPI_CLI_VERSION)/$($env:VULPI_CLI_ASSET)"
+          $repoUrl = 'https://github.com/vulpi-apps/vulpi'
+          $url = "$repoUrl/releases/download/$($env:VULPI_CLI_VERSION)/$($env:VULPI_CLI_ASSET)"
           Invoke-WebRequest $url -OutFile $arc
           $actual = (Get-FileHash $arc -Algorithm SHA256).Hash.ToLower()
           if ($actual -ne $env:VULPI_CLI_SHA256) {
