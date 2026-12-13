@@ -1,7 +1,8 @@
 {
+  "$schema": "https://vulpi-apps.github.io/schemas/v1/vulpi.config.schema.json",
   "app_id": "io.vlangscience.studio",
   "name": "Vlang Science Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Hard-sandboxed reactive scientific notebook DAG, WCAG 2.2 AA visualizers, and static portal exporter powered by Vulpi",
   "entry": "desktop/cmd/main.v",
   "distDir": "desktop/dist",
@@ -57,10 +58,10 @@
   },
   "bundle": {
     "bundle_id": "io.vlangscience.studio",
-    "icon": "assets/studio-logo.svg",
+    "icon": "assets/studio-logo.png",
     "category": "Science",
     "license": "MIT",
     "homepage": "https://vlang-science.github.io/studio/",
-    "maintainer": "Vlang Science Maintainers"
+    "maintainer": "Vlang Science Maintainers <maintainers@vlang-science.org>"
   }
 }

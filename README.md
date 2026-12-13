@@ -46,6 +46,71 @@ server, and zero-execution static bundle exporter across the Vlang Science ecosy
 
 ## Installation
 
+### Desktop App (Prebuilt Releases)
+
+Download prebuilt desktop installers and archives from
+[GitHub Releases](https://github.com/vlang-science/studio/releases):
+
+#### Linux (`x86_64`)
+
+- **AppImage** (universal portable executable):
+
+  ```bash
+  chmod +x studio-v0.2.0-linux-x86_64.AppImage
+  ./studio-v0.2.0-linux-x86_64.AppImage
+  ```
+
+- **Debian / Ubuntu (`.deb`)**:
+
+  ```bash
+  sudo apt install ./studio_0.2.0_amd64.deb
+  studio
+  ```
+
+- **Portable tarball (`.tar.gz`)**:
+
+  ```bash
+  tar -xzf studio-v0.2.0-linux-x86_64.tar.gz
+  ./studio/bin/studio
+  ```
+
+> **Linux runtime requirements:** GTK 3 and WebKitGTK 4.1 (`libgtk-3-0`, `libwebkit2gtk-4.1-0` on
+> Debian/Ubuntu; `gtk3`, `webkit2gtk-4.1` on Arch Linux).
+
+#### macOS (Apple Silicon `arm64`)
+
+1. Download `Studio-v0.2.0-macos-arm64.dmg` from
+   [GitHub Releases](https://github.com/vlang-science/studio/releases).
+2. Open the `.dmg` and drag `Studio.app` to `Applications`.
+3. Because release builds are ad-hoc signed without an Apple Developer notarization ticket, remove
+   the download quarantine attribute on first launch if macOS Gatekeeper prompts:
+
+   ```bash
+   xattr -cr /Applications/Studio.app
+   open /Applications/Studio.app
+   ```
+
+#### Windows (`x86_64`)
+
+- **Installer (`.exe`)**: Download and run `studio-v0.2.0-windows-x86_64-setup.exe`.
+- **Portable (`.zip`)**: Download `studio-v0.2.0-windows-x86_64.zip`, extract it, and run
+  `studio.exe` (keep `WebView2Loader.dll` in the same folder as `studio.exe`).
+
+> **Windows runtime requirement:** Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and
+> most Windows 10 systems).
+
+#### Verifying Checksums & Provenance
+
+Every release includes `SHA256SUMS`, a CycloneDX SBOM (`studio-<tag>-sbom.cdx.json`), and SLSA
+build provenance attestations:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify studio-v0.2.0-linux-x86_64.AppImage --repo vlang-science/studio
+```
+
+### V Library / Source Installation
+
 ```bash
 v install https://github.com/vlang-science/studio
 ```

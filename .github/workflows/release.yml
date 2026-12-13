@@ -1,0 +1,778 @@
+---
+name: Release
+
+"on":
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (e.g. v0.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  VJOBS: "1"
+  V_PIN: "4446856e74ef128041009d756a0edbf8967a7130" # DevSkim: ignore DS173237
+  VULPI_CLI_VERSION: "v0.16.0"
+
+jobs:
+  verify:
+    name: Verify tag and manifest alignment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Resolve release tag
+        id: tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            TAG="$INPUT_TAG"
+          elif [[ "$REF_TYPE" == "tag" ]]; then
+            TAG="$REF_NAME"
+          else
+            echo "::error::Unsupported trigger context ($EVENT_NAME / $REF_TYPE)" >&2
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$ ]]; then
+            echo "::error::Tag '$TAG' does not match SemVer vX.Y.Z" >&2
+            exit 1
+          fi
+          VERSION="${BASH_REMATCH[1]}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Verify v.mod, vulpi.config.json, and package.json match tag
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 - "$VERSION" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          expected = sys.argv[1]
+          vmod = Path("v.mod").read_text(encoding="utf-8")
+          m_vmod = re.search(r"^\s*version\s*:\s*'([^']+)'", vmod, re.M)
+          if not m_vmod:
+              raise SystemExit("version not found in v.mod")
+          if m_vmod.group(1) != expected:
+              raise SystemExit(f"v.mod version {m_vmod.group(1)!r} != tag version {expected!r}")
+
+          vulpi_cfg = json.loads(Path("vulpi.config.json").read_text(encoding="utf-8"))
+          if vulpi_cfg.get("$schema") != "https://vulpi-apps.github.io/schemas/v1/vulpi.config.schema.json":
+              raise SystemExit(f"Unexpected vulpi.config.json $schema: {vulpi_cfg.get('$schema')!r}")
+          if vulpi_cfg.get("version") != expected:
+              raise SystemExit(f"vulpi.config.json version {vulpi_cfg.get('version')!r} != tag version {expected!r}")
+
+          pkg = json.loads(Path("desktop/frontend/package.json").read_text(encoding="utf-8"))
+          if pkg.get("version") != expected:
+              raise SystemExit(f"desktop/frontend/package.json version {pkg.get('version')!r} != tag version {expected!r}")
+
+          print(f"Manifest version alignment verified: {expected}")
+          PY
+
+  build:
+    name: Build & package (${{ matrix.target }})
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+            kind: linux
+            arch: x86_64
+            vulpi_cli_asset: vulpi-cli-v0.16.0-linux-x86_64.tar.gz
+            vulpi_cli_sha256: 8d1f4e6290a63524f780e823375375a7a167b7ec53ec467533d79a4de7d8b5cf # DevSkim: ignore DS173237
+          - target: darwin-arm64
+            runner: macos-15
+            kind: darwin
+            arch: arm64
+            vulpi_cli_asset: vulpi-cli-v0.16.0-darwin-arm64.tar.gz
+            vulpi_cli_sha256: 0936f1463297c7e3736aba05ed8df309c787f80801274235d55b449b609eff30 # DevSkim: ignore DS173237
+          - target: windows-x86_64
+            runner: windows-2022
+            kind: windows
+            arch: x86_64
+            vulpi_cli_asset: vulpi-cli-v0.16.0-windows-x86_64.zip
+            vulpi_cli_sha256: 0b748102f2be315a9cbddd2c6a38c4f1edf47fa8ba60a720ffb8d52e90d91285 # DevSkim: ignore DS173237
+    steps:
+      - name: Checkout tagged Studio source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.verify.outputs.tag }}
+          persist-credentials: false
+          path: studio
+
+      - name: Checkout VSL dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vsl
+          ref: main
+          path: vsl
+
+      - name: Checkout VTL dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vtl
+          ref: main
+          path: vtl
+
+      - name: Checkout VQL dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vql
+          ref: main
+          path: vql
+
+      - name: Checkout VDL dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vdl
+          ref: main
+          path: vdl
+
+      - name: Checkout VSciML dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vsciml
+          ref: main
+          path: vsciml
+
+      - name: Checkout VSim dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vsim
+          ref: main
+          path: vsim
+
+      - name: Checkout Vulpi dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vulpi-apps/vulpi
+          ref: v0.14.0
+          path: vulpi
+
+      - name: Setup pinned V (Linux / macOS)
+        if: matrix.kind != 'windows'
+        uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
+        with:
+          version: 4446856e74ef128041009d756a0edbf8967a7130
+
+      - name: Checkout pinned V compiler source (Windows)
+        if: matrix.kind == 'windows'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: vlang/v
+          ref: 4446856e74ef128041009d756a0edbf8967a7130
+          persist-credentials: false
+          path: _v_bootstrap
+
+      - name: Checkout V bootstrap C source (Windows)
+        if: matrix.kind == 'windows'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: vlang/vc
+          ref: 57198790d98d7f5d5099a22d062945eb64a128d2
+          persist-credentials: false
+          path: _v_bootstrap/vc
+
+      - name: Checkout bundled Windows TCC (Windows)
+        if: matrix.kind == 'windows'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: vlang/tccbin
+          ref: c2f1eaf22973877b336b8064271d725aa15a420a
+          persist-credentials: false
+          path: _v_bootstrap/thirdparty/tcc
+
+      - name: Build pinned V compiler (Windows)
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vDir = Join-Path $env:RUNNER_TEMP 'v'
+          if (Test-Path $vDir) { Remove-Item -Recurse -Force $vDir }
+          Move-Item '_v_bootstrap' $vDir
+          Push-Location $vDir
+          try {
+            $bootstrap = 'makev.bat -msvc --local && v.exe -o v2.exe cmd/v && v2.exe -showcc -o v.exe cmd/v'
+            cmd /c $bootstrap
+            if ($LASTEXITCODE -ne 0) {
+              throw "V bootstrap failed with exit code $LASTEXITCODE"
+            }
+            Add-Content -Path $env:GITHUB_PATH -Value $vDir
+            & (Join-Path $vDir 'v.exe') version
+          }
+          finally {
+            Pop-Location
+          }
+
+      - name: Link V modules (Unix)
+        if: matrix.kind != 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.vmodules
+          for mod in studio vsl vtl vql vdl vsciml vsim vulpi; do
+            ln -sfn "$PWD/${mod}" "$HOME/.vmodules/${mod}"
+          done
+
+      - name: Link V modules (Windows)
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vmod = Join-Path $env:USERPROFILE '.vmodules'
+          New-Item -ItemType Directory -Force $vmod | Out-Null
+          foreach ($mod in @('studio', 'vsl', 'vtl', 'vql', 'vdl', 'vsciml', 'vsim', 'vulpi')) {
+            $link = Join-Path $vmod $mod
+            if (Test-Path $link) { Remove-Item -Force $link }
+            New-Item -ItemType Junction -Path $link -Target (Join-Path (Get-Location).Path $mod) | Out-Null
+          }
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: studio/desktop/frontend/package-lock.json
+
+      - name: Build desktop frontend and verify committed dist
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --prefix studio/desktop/frontend
+          npm run build --prefix studio/desktop/frontend
+          git -C studio diff --exit-code desktop/dist
+
+      - name: Install pinned Vulpi CLI (Unix)
+        if: matrix.kind != 'windows'
+        shell: bash
+        env:
+          VULPI_CLI_VERSION: ${{ env.VULPI_CLI_VERSION }}
+          VULPI_CLI_ASSET: ${{ matrix.vulpi_cli_asset }}
+          VULPI_CLI_SHA256: ${{ matrix.vulpi_cli_sha256 }}
+        run: |
+          set -euo pipefail
+          bin_dir="${RUNNER_TEMP}/vulpi-bin"
+          mkdir -p "$bin_dir"
+          arc="${RUNNER_TEMP}/${VULPI_CLI_ASSET}"
+          curl -fsSL "https://github.com/vulpi-apps/vulpi/releases/download/${VULPI_CLI_VERSION}/${VULPI_CLI_ASSET}" -o "$arc"
+          if command -v sha256sum >/dev/null 2>&1; then
+            echo "${VULPI_CLI_SHA256}  ${arc}" | sha256sum -c -
+          else
+            echo "${VULPI_CLI_SHA256}  ${arc}" | shasum -a 256 -c -
+          fi
+          tar -xzf "$arc" -C "$bin_dir"
+          chmod +x "${bin_dir}/vulpi"
+          echo "$bin_dir" >> "$GITHUB_PATH"
+          "${bin_dir}/vulpi" --version
+
+      - name: Install pinned Vulpi CLI (Windows)
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        env:
+          VULPI_CLI_VERSION: ${{ env.VULPI_CLI_VERSION }}
+          VULPI_CLI_ASSET: ${{ matrix.vulpi_cli_asset }}
+          VULPI_CLI_SHA256: ${{ matrix.vulpi_cli_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $binDir = Join-Path $env:RUNNER_TEMP 'vulpi-bin'
+          New-Item -ItemType Directory -Force $binDir | Out-Null
+          $arc = Join-Path $env:RUNNER_TEMP $env:VULPI_CLI_ASSET
+          $url = "https://github.com/vulpi-apps/vulpi/releases/download/$($env:VULPI_CLI_VERSION)/$($env:VULPI_CLI_ASSET)"
+          Invoke-WebRequest $url -OutFile $arc
+          $actual = (Get-FileHash $arc -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $env:VULPI_CLI_SHA256) {
+            throw "Vulpi CLI SHA-256 mismatch: $actual"
+          }
+          Expand-Archive -Path $arc -DestinationPath $binDir -Force
+          Add-Content -Path $env:GITHUB_PATH -Value $binDir
+          & (Join-Path $binDir 'vulpi.exe') --version
+
+      - name: Install Linux desktop, packaging, and smoke-test dependencies
+        if: matrix.kind == 'linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install --quiet -y --no-install-recommends \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            pkg-config \
+            squashfs-tools \
+            desktop-file-utils \
+            xvfb
+
+      - name: Install pinned appimagetool (Linux)
+        if: matrix.kind == 'linux'
+        env:
+          APPIMAGETOOL_SHA256: "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0" # DevSkim: ignore DS173237
+        run: |
+          set -euo pipefail
+          tool_dir="${RUNNER_TEMP}/bin"
+          mkdir -p "$tool_dir"
+          tool="${tool_dir}/appimagetool"
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage" -o "$tool"
+          echo "${APPIMAGETOOL_SHA256}  ${tool}" | sha256sum -c -
+          chmod +x "$tool"
+          echo "$tool_dir" >> "$GITHUB_PATH"
+
+      - name: Build, package (.AppImage, .deb, .tar.gz), and smoke-test (Linux)
+        if: matrix.kind == 'linux'
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          ARCH: "x86_64"
+        run: |
+          set -euo pipefail
+          mkdir -p studio/target/release dist
+
+          pushd ~/.vmodules >/dev/null
+          v -no-parallel -cc gcc -prod -cflags -fno-lto -o "${GITHUB_WORKSPACE}/studio/target/release/studio" ./studio/desktop/cmd/main.v
+          popd >/dev/null
+
+          strip studio/target/release/studio
+          file_out="$(file studio/target/release/studio)"
+          echo "$file_out"
+          grep -q "ELF 64-bit" <<< "$file_out"
+          grep -q "x86-64" <<< "$file_out"
+          ldd studio/target/release/studio
+          if ldd studio/target/release/studio | grep -q "not found"; then
+            echo "::error::Unresolved shared library in studio binary" >&2
+            exit 1
+          fi
+
+          vulpi bundle --format deb ./studio
+          vulpi bundle --format appimage ./studio
+          vulpi bundle --format tar.gz ./studio
+
+          deb_src="studio/target/package/studio_${VERSION}_amd64.deb"
+          appimage_src="studio/target/package/studio-${VERSION}-x86_64.AppImage"
+          targz_src="studio/target/package/studio-${VERSION}-linux-x64.tar.gz"
+
+          test -s "$deb_src"
+          test -s "$appimage_src"
+          test -s "$targz_src"
+
+          deb_out="dist/studio_${VERSION}_amd64.deb"
+          appimage_out="dist/studio-${TAG}-linux-x86_64.AppImage"
+          targz_out="dist/studio-${TAG}-linux-x86_64.tar.gz"
+
+          cp "$deb_src" "$deb_out"
+          cp "$appimage_src" "$appimage_out"
+          chmod +x "$appimage_out"
+          cp "$targz_src" "$targz_out"
+
+          echo "=== Smoke test .deb ==="
+          dpkg-deb --info "$deb_out"
+          dpkg-deb --contents "$deb_out"
+          sudo dpkg -i "$deb_out"
+          test -x /usr/bin/studio
+          test -f /usr/share/applications/studio.desktop
+          desktop-file-validate /usr/share/applications/studio.desktop
+          set +e
+          no_disp="$(env -u DISPLAY -u WAYLAND_DISPLAY /usr/bin/studio 2>&1)"
+          no_disp_rc=$?
+          set -e
+          echo "No-display check (rc=$no_disp_rc): $no_disp"
+          test "$no_disp_rc" -ne 0
+          grep -qi "no display available" <<< "$no_disp"
+          set +e
+          timeout 5s xvfb-run -a /usr/bin/studio >/tmp/xvfb-deb.log 2>&1
+          xvfb_rc=$?
+          set -e
+          echo "xvfb-run .deb launch rc=$xvfb_rc"
+          if [[ "$xvfb_rc" -ne 0 && "$xvfb_rc" -ne 124 ]]; then
+            cat /tmp/xvfb-deb.log || true
+            exit 1
+          fi
+          sudo dpkg -r studio
+          test ! -e /usr/bin/studio
+
+          echo "=== Smoke test .AppImage ==="
+          app_smoke="${RUNNER_TEMP}/appimage-smoke"
+          rm -rf "$app_smoke"
+          mkdir -p "$app_smoke"
+          pushd "$app_smoke" >/dev/null
+          "${GITHUB_WORKSPACE}/${appimage_out}" --appimage-extract >/dev/null
+          test -x squashfs-root/AppRun
+          test -f squashfs-root/studio.desktop
+          test -f squashfs-root/.DirIcon
+          test -x squashfs-root/usr/bin/studio
+          set +e
+          app_no_disp="$(env -u DISPLAY -u WAYLAND_DISPLAY ./squashfs-root/AppRun 2>&1)"
+          app_rc=$?
+          set -e
+          echo "AppImage no-display check (rc=$app_rc): $app_no_disp"
+          test "$app_rc" -ne 0
+          grep -qi "no display available" <<< "$app_no_disp"
+          popd >/dev/null
+
+          echo "=== Smoke test .tar.gz ==="
+          tar_smoke="${RUNNER_TEMP}/tar-smoke"
+          rm -rf "$tar_smoke"
+          mkdir -p "$tar_smoke"
+          tar -tzf "$targz_out"
+          tar -xzf "$targz_out" -C "$tar_smoke"
+          test -x "${tar_smoke}/studio/bin/studio"
+          test -f "${tar_smoke}/studio/share/applications/studio.desktop"
+          test -f "${tar_smoke}/studio/share/studio/dist/index.html"
+
+      - name: Build, package (.dmg), and smoke-test (macOS arm64)
+        if: matrix.kind == 'darwin'
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p studio/target/release dist
+
+          pushd ~/.vmodules >/dev/null
+          v -no-parallel -cc clang -prod -o "${GITHUB_WORKSPACE}/studio/target/release/studio" ./studio/desktop/cmd/main.v
+          popd >/dev/null
+
+          strip -x studio/target/release/studio || true
+          file_out="$(file studio/target/release/studio)"
+          echo "$file_out"
+          grep -q "Mach-O 64-bit executable" <<< "$file_out"
+          grep -q "arm64" <<< "$file_out"
+          otool -L studio/target/release/studio
+          if otool -L studio/target/release/studio | tail -n +2 | grep -E '/Users/runner|/home/runner|thirdparty/tcc|@rpath/libgc'; then
+            echo "::error::Non-portable macOS dylib linkage detected" >&2
+            exit 1
+          fi
+
+          vulpi bundle --format app ./studio
+          app_bundle="studio/target/bundle/Studio.app"
+          test -d "$app_bundle"
+          codesign --force --deep --sign - "$app_bundle"
+          codesign --verify --deep --strict "$app_bundle"
+
+          dmg_stage="${RUNNER_TEMP}/dmg-stage"
+          rm -rf "$dmg_stage"
+          mkdir -p "$dmg_stage"
+          cp -R "$app_bundle" "${dmg_stage}/Studio.app"
+          ln -s /Applications "${dmg_stage}/Applications"
+
+          dmg_out="dist/Studio-${TAG}-macos-arm64.dmg"
+          hdiutil create -volname "Vlang Science Studio" -srcfolder "$dmg_stage" -ov -format UDZO "$dmg_out"
+          test -s "$dmg_out"
+
+          echo "=== Smoke test .dmg ==="
+          mnt="${RUNNER_TEMP}/dmg-mount"
+          mkdir -p "$mnt"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mnt" "$dmg_out"
+          trap 'hdiutil detach "$mnt" -force >/dev/null 2>&1 || true' EXIT
+          test -x "${mnt}/Studio.app/Contents/MacOS/studio"
+          test -f "${mnt}/Studio.app/Contents/Info.plist"
+          test -f "${mnt}/Studio.app/Contents/Resources/dist/index.html"
+          test -L "${mnt}/Applications"
+          codesign --verify --deep --strict "${mnt}/Studio.app"
+          hdiutil detach "$mnt"
+          trap - EXIT
+
+      - name: Fetch pinned WebView2 SDK and precompile shim (Windows)
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        env:
+          WEBVIEW2_VERSION: "1.0.4370.26"
+          WEBVIEW2_NUPKG_SHA256: "1c0dacac84b70109b3fd42f90c53a0ba942abc3a87590d7a4e0ccd86e4a06cf4" # DevSkim: ignore DS173237
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = $env:WEBVIEW2_VERSION
+          $dest = "vulpi/webview/thirdparty/webview2/$ver"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          $nupkg = Join-Path $env:RUNNER_TEMP "microsoft.web.webview2.$ver.nupkg"
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$ver/microsoft.web.webview2.$ver.nupkg" -OutFile $nupkg
+          $hash = (Get-FileHash $nupkg -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:WEBVIEW2_NUPKG_SHA256) {
+            throw "WebView2 nupkg SHA-256 mismatch: $hash"
+          }
+          $zip = Join-Path $env:RUNNER_TEMP "webview2.$ver.zip"
+          Copy-Item $nupkg $zip
+          Expand-Archive $zip -DestinationPath $dest -Force
+          $inc = "$dest/build/native/include"
+          if (-not (Test-Path (Join-Path $inc 'WebView2.h'))) { throw 'WebView2.h missing after extract' }
+          & g++ -std=c++17 -c vulpi/webview/webview_windows_shim.cpp -o vulpi/webview/webview_windows_shim.o -I $inc
+          if ($LASTEXITCODE -ne 0) { throw 'g++ WebView2 shim precompile failed' }
+          New-Item -ItemType Directory -Force 'studio/target/release' | Out-Null
+          Copy-Item "$dest/build/native/x64/WebView2Loader.dll" 'studio/target/release/WebView2Loader.dll'
+
+      - name: Ensure NSIS makensis is available (Windows)
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            $nsisDir = 'C:\Program Files (x86)\NSIS'
+            if (-not (Test-Path (Join-Path $nsisDir 'makensis.exe'))) {
+              choco install nsis -y --no-progress
+            }
+            if (-not (Test-Path (Join-Path $nsisDir 'makensis.exe'))) {
+              throw 'makensis.exe not found after NSIS installation'
+            }
+            Add-Content -Path $env:GITHUB_PATH -Value $nsisDir
+          }
+          & makensis /VERSION
+
+      - name: Build, package (.exe installer and portable .zip), and smoke-test (Windows)
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force 'dist' | Out-Null
+          $exePath = Join-Path (Get-Location).Path 'studio\target\release\studio.exe'
+
+          Push-Location (Join-Path $env:USERPROFILE '.vmodules')
+          try {
+            & v -no-parallel -cc gcc -prod -cflags -static -o $exePath './studio/desktop/cmd/main.v'
+            if ($LASTEXITCODE -ne 0) { throw "V Windows desktop build failed ($LASTEXITCODE)" }
+          }
+          finally {
+            Pop-Location
+          }
+
+          # Verify PE x64 Machine header (0x8664)
+          $bytes = [System.IO.File]::ReadAllBytes($exePath)
+          $peOff = [BitConverter]::ToInt32($bytes, 0x3C)
+          $sig = [System.Text.Encoding]::ASCII.GetString($bytes, $peOff, 4)
+          $machine = [BitConverter]::ToUInt16($bytes, $peOff + 4)
+          if ($sig -ne "PE`0`0" -or $machine -ne 0x8664) {
+            throw ("Unexpected PE header: sig={0} machine=0x{1:X4}" -f $sig, $machine)
+          }
+          Write-Host ("PE verified: x86_64 (machine=0x{0:X4}, bytes={1})" -f $machine, $bytes.Length)
+
+          $dlls = & objdump -p $exePath | Select-String 'DLL Name:'
+          $dlls | ForEach-Object { Write-Host $_.Line }
+          if ($dlls | Where-Object { $_.Line -match 'libgcc|libwinpthread|libstdc\+\+' }) {
+            throw 'Non-static MinGW runtime DLL dependency detected'
+          }
+
+          & vulpi.exe bundle --format nsis studio
+          if ($LASTEXITCODE -ne 0) { throw "vulpi bundle --format nsis failed ($LASTEXITCODE)" }
+          $nsisSrc = "studio/target/package/studio-$($env:VERSION)-setup.exe"
+          if (-not (Test-Path $nsisSrc)) { throw "Missing NSIS installer: $nsisSrc" }
+          $nsisOut = "dist/studio-$($env:TAG)-windows-x86_64-setup.exe"
+          Copy-Item $nsisSrc $nsisOut
+
+          & vulpi.exe bundle --format windows studio
+          if ($LASTEXITCODE -ne 0) { throw "vulpi bundle --format windows failed ($LASTEXITCODE)" }
+          Copy-Item 'studio/LICENSE' 'studio/target/bundle/LICENSE'
+          $zipOut = "dist/studio-$($env:TAG)-windows-x86_64.zip"
+          Compress-Archive -Path 'studio/target/bundle/*' -DestinationPath $zipOut -Force
+
+          Write-Host '=== Smoke test Windows .zip and .exe ==='
+          $smoke = Join-Path $env:RUNNER_TEMP 'win-smoke'
+          if (Test-Path $smoke) { Remove-Item -Recurse -Force $smoke }
+          Expand-Archive -Path $zipOut -DestinationPath $smoke -Force
+          foreach ($req in @('studio.exe', 'WebView2Loader.dll', 'LICENSE', 'resources/dist/index.html')) {
+            if (-not (Test-Path (Join-Path $smoke $req))) {
+              throw "Missing $req in portable Windows zip"
+            }
+          }
+          if ((Get-Item $nsisOut).Length -lt 102400) {
+            throw "NSIS installer unexpectedly small: $nsisOut"
+          }
+
+      - name: Upload built release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-desktop-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Attest & Publish GitHub Release
+    needs: [verify, build]
+    if: ${{ needs.verify.result == 'success' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout tagged Studio source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.verify.outputs.tag }}
+          persist-credentials: false
+          path: studio
+
+      - name: Download built release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: studio-desktop-*
+          path: dist
+          merge-multiple: true
+
+      - name: Validate required assets and generate SHA256SUMS + CycloneDX SBOM
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          V_PIN: ${{ env.V_PIN }}
+          GITHUB_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          required=(
+            "studio-${TAG}-linux-x86_64.AppImage"
+            "studio_${VERSION}_amd64.deb"
+            "studio-${TAG}-linux-x86_64.tar.gz"
+            "Studio-${TAG}-macos-arm64.dmg"
+            "studio-${TAG}-windows-x86_64-setup.exe"
+            "studio-${TAG}-windows-x86_64.zip"
+          )
+          for asset in "${required[@]}"; do
+            if [ ! -s "$asset" ]; then
+              echo "::error::Missing or empty required release asset: $asset" >&2
+              exit 1
+            fi
+          done
+
+          sha256sum -- "${required[@]}" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+
+          python3 - "$TAG" "$VERSION" "$V_PIN" "$GITHUB_REPO" "${required[@]}" <<'PY'
+          import hashlib
+          import json
+          import sys
+          import uuid
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          tag, version, v_pin, github_repo, *assets = sys.argv[1:]
+          repo_url = "https://github.com/" + github_repo
+          sbom_name = f"studio-{tag}-sbom.cdx.json"
+
+          components = [
+              {
+                  "type": "library",
+                  "bom-ref": f"pkg:vlang/v@{v_pin}",
+                  "name": "vlang/v",
+                  "version": v_pin,
+                  "description": "Pinned V compiler and bundled runtime",
+                  "licenses": [{"license": {"id": "MIT"}}],
+                  "purl": f"pkg:github/vlang/v@{v_pin}",
+              },
+              {
+                  "type": "framework",
+                  "bom-ref": "pkg:github/vulpi-apps/vulpi@v0.14.0",
+                  "name": "vulpi-apps/vulpi",
+                  "version": "v0.14.0",
+                  "description": "Vulpi native desktop shell and webview capability runtime",
+                  "licenses": [{"license": {"id": "MIT"}}],
+                  "purl": "pkg:github/vulpi-apps/vulpi@v0.14.0",
+              },
+          ]
+
+          for asset in sorted(assets):
+              data = Path(asset).read_bytes()
+              digest = hashlib.sha256(data).hexdigest()
+              components.append({
+                  "type": "application",
+                  "bom-ref": f"asset:{asset}",
+                  "name": asset,
+                  "version": version,
+                  "licenses": [{"license": {"id": "MIT"}}],
+                  "hashes": [{"alg": "SHA-256", "content": digest}],
+              })
+
+          root_purl = f"pkg:github/vlang-science/studio@{tag}"
+          sbom = {
+              "$schema": "https://cyclonedx.org/schema/bom-1.5.schema.json",
+              "bomFormat": "CycloneDX",
+              "specVersion": "1.5",
+              "serialNumber": f"urn:uuid:{uuid.uuid4()}",
+              "version": 1,
+              "metadata": {
+                  "timestamp": datetime.now(timezone.utc).isoformat(),
+                  "component": {
+                      "type": "application",
+                      "bom-ref": root_purl,
+                      "name": "studio",
+                      "version": version,
+                      "licenses": [{"license": {"id": "MIT"}}],
+                      "purl": root_purl,
+                      "externalReferences": [{"type": "vcs", "url": repo_url}],
+                  },
+              },
+              "components": components,
+              "dependencies": [
+                  {
+                      "ref": root_purl,
+                      "dependsOn": [
+                          f"pkg:vlang/v@{v_pin}",
+                          "pkg:github/vulpi-apps/vulpi@v0.14.0",
+                      ] + [f"asset:{a}" for a in sorted(assets)],
+                  }
+              ],
+          }
+
+          Path(sbom_name).write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
+          print(f"Wrote {sbom_name} with {len(components)} components")
+          PY
+          ls -lh
+
+      - name: Attest build provenance for release artifacts
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: dist/*
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            extra=()
+            if [[ "$TAG" == *-* ]]; then
+              extra+=(--prerelease)
+            fi
+            gh release create "$TAG" --verify-tag --title "Vlang Science Studio $TAG" --generate-notes "${extra[@]}" -- dist/*
+          fi
+          gh release view "$TAG" --json url,assets --jq '{url, assets: [.assets[] | {name, size}]}'
