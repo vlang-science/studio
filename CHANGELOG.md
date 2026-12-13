@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 - `desktop/`: Native **Vulpi `v0.14.0`** desktop workbench (`StudioDesktopApp`, capability-gated
   `vulpi.ipc.Router`, embedded `vulpi://app/` Vite+TypeScript frontend with strict CSP,
@@ -14,8 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MockBackend` unit tests in `desktop/desktop_test.v`).
 - `examples/desktop_studio/`: Runnable desktop example supporting headless `MockBackend` smoke and
   `--gui` `WebviewBackend` mode.
-- `vulpi.config.json` & root `v.mod`: Configured `io.vlangscience.studio` manifest and pinned
+- `vulpi.config.json` & root `v.mod`: Configured `io.vlangscience.studio` manifest with Vulpi JSON
+  `$schema` (`https://vulpi-apps.github.io/schemas/v1/vulpi.config.schema.json`) and pinned
   `vulpi-apps/vulpi@v0.14.0`.
+- `.github/workflows/release.yml`: Cross-platform desktop release pipeline publishing Linux
+  (`.AppImage`, `.deb`, `.tar.gz`), macOS (`.dmg`), and Windows (NSIS `.exe` installer and
+  portable `.zip` with `WebView2Loader.dll`) artifacts, `SHA256SUMS`, CycloneDX SBOM, and GitHub
+  build provenance attestations.
 
 ## [0.1.0] - 2026-12-11
 

@@ -3,6 +3,7 @@
 exclude = [
   '^https://vlang-science\.github\.io/studio(?:/.*)?$',
   '^https://github\.com/orgs/vlang-science/projects/.*$',
+  '^https://api\.nuget\.org/v3-flatcontainer/microsoft\.web\.webview2/\$',
 ]
 
 timeout = 30
