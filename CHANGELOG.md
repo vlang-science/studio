@@ -5,6 +5,18 @@ All notable changes to `vlang-science/studio` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `desktop/`: Native **Vulpi `v0.14.0`** desktop workbench (`StudioDesktopApp`, capability-gated
+  `vulpi.ipc.Router`, embedded `vulpi://app/` Vite+TypeScript frontend with strict CSP,
+  `vulpi.plugins.storage` workspace persistence, `desktop/cmd/main.v` GUI entrypoint, and headless
+  `MockBackend` unit tests in `desktop/desktop_test.v`).
+- `examples/desktop_studio/`: Runnable desktop example supporting headless `MockBackend` smoke and
+  `--gui` `WebviewBackend` mode.
+- `vulpi.config.json` & root `v.mod`: Configured `io.vlangscience.studio` manifest and pinned
+  `vulpi-apps/vulpi@v0.14.0`.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

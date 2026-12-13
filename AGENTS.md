@@ -30,7 +30,8 @@ WCAG 2.2 AA pure-V scientific visualizer, and localhost studio server / static p
 | `viz/` | Pure-V WCAG 2.2 AA SVG & JSON visualizers (`plot`, `quantum_tensor`, `pqc_report`, `ai_trace`, `accessibility`) | Light/dark CSS vars, `role="img"`, `<title>`, `<desc>` |
 | `core/` | Reactive notebook DAG (`Notebook`, `Cell`, topological sort, cycle rejection, dirty invalidation, `.vnb.json`) & `SandboxPolicy` typed kernels | Dispatches to `vsl`, `vtl`, `vql`, `vdl`, `vsciml`, `vsim` |
 | `server/` | Loopback-only (`127.0.0.1`) `StudioHandler` with Origin/CSRF checks + static `.vnb.json` / HTML-fragment bundle exporter | Zero unrestricted execution on public websites |
-| `examples/` | 3 runnable `main.v` programs + `examples/README.md` | Compiled & run by `bin/test` |
+| `desktop/` | Vulpi `v0.14.0` desktop workbench (`StudioDesktopApp`, capability-gated `vulpi.ipc.Router`, `vulpi://app/` embedded `dist/`, `cmd/main.v`, `frontend/`) | Zero-port IPC (`vulpi://app`), deny-by-default `PermissionSet`, `MockBackend` headless tests |
+| `examples/` | 4 runnable `main.v` programs + `examples/README.md` | Compiled & run by `bin/test` |
 | `benchmarks/` | Single-core `-prod` DAG, `.vnb.json`, and SVG render throughput benchmarks | Warm-up outside timing |
 | `docs/` | `ARCHITECTURE.md`, `SANDBOX_SECURITY.md`, `adr/ADR-001-studio-sandbox-and-reactive-dag.md` | Architecture & security contracts |
 | `bin/`, `tools/`, `.github/` | Sequential `bin/test`, `audit_public_docs.py`, Danger.js, CI/Lint workflows | VSL/VTL standards parity |

@@ -11,6 +11,8 @@
       timeline)
 - [x] `server/`: Loopback-only (`127.0.0.1`) HTTP handler with Origin/CSRF validation + static
       `.vnb.json`/HTML-fragment exporter for `vlang-science.github.io`
+- [x] `desktop/`: Native Vulpi `v0.14.0` desktop workbench (`StudioDesktopApp`, capability-gated
+      `vulpi.ipc.Router`, embedded `vulpi://app/` frontend, and `vulpi.plugins.storage`)
 
 ## `v0.2.0` (Planned)
 - [ ] Streaming WebSocket/SSE reactive cell progress updates on loopback `127.0.0.1`

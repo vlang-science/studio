@@ -32,7 +32,7 @@ SPELL_LYCHEE_UNSECURED_ENV_VARIABLES:
   - GITHUB_TOKEN
 
 FILTER_REGEX_EXCLUDE: |
-  (megalinter-reports/|\.git/|\.vscode/|node_modules/|examples/.*/.*\.png|examples/.*/.*\.jpg|\.svg$)
+  (megalinter-reports/|\.git/|\.vscode/|node_modules/|desktop/dist/|examples/.*/.*\.png|examples/.*/.*\.jpg|\.svg$)
 
 MARKDOWN_MARKDOWNLINT_DISABLE_ERRORS: true
 MARKDOWN_MARKDOWN_TABLE_FORMATTER_DISABLE_ERRORS: true

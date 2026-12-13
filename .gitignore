@@ -6,8 +6,9 @@
 .v/
 v.out
 
-# Node / Danger
+# Node / Danger / Desktop frontend
 .github/danger/node_modules/
+desktop/frontend/node_modules/
 
 # Python / temp
 __pycache__/
