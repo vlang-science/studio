@@ -13,6 +13,12 @@ fn make_temp_storage_dir(tag string) string {
 	return dir
 }
 
+fn test_default_storage_dir_returns_app_subdirectory() {
+	dir := default_storage_dir()
+	assert dir.len > 0
+	assert dir.ends_with('vlang-science-studio')
+}
+
 fn test_embedded_assets_protocol_csp_and_traversal_rejection() {
 	mut reg := webview.new_protocol_registry()
 	register_embedded_assets_on(mut reg)!
