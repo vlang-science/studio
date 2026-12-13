@@ -9,7 +9,6 @@ import studio.server
 import studio.viz
 import vulpi.capabilities
 import vulpi.ipc
-import vulpi.plugins.osinfo
 import vulpi.plugins.storage
 import vulpi.runtime
 import vulpi.webview
@@ -138,7 +137,15 @@ pub fn studio_permission_set() capabilities.PermissionSet {
 
 // default_storage_dir returns the OS-conventional user data directory for Studio workspaces.
 pub fn default_storage_dir() string {
-	data_root := osinfo.info().data_dir.trim_space()
+	mut data_root := ''
+	$if macos {
+		home := os.home_dir().trim_space()
+		if home != '' {
+			data_root = os.join_path(home, 'Library', 'Application Support')
+		}
+	} $else {
+		data_root = os.data_dir().trim_space()
+	}
 	if data_root != '' {
 		return os.join_path(data_root, 'vlang-science-studio')
 	}

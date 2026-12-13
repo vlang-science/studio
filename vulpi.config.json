@@ -7,7 +7,7 @@
   "entry": "desktop/cmd/main.v",
   "distDir": "desktop/dist",
   "frontendBuild": "npm --prefix desktop/frontend run build",
-  "plugins": ["storage", "osinfo"],
+  "plugins": ["storage"],
   "windows": [
     {
       "id": "main",
