@@ -95,9 +95,6 @@ jobs:
             libwebkit2gtk-4.1-dev \
             pkg-config
 
-      - name: Audit public documentation
-        run: python3 studio/tools/audit_public_docs.py --root studio --summary
-
       - name: Check test runner syntax
         run: bash -n studio/bin/test
 
@@ -105,6 +102,9 @@ jobs:
         uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
         with:
           version: 60dc7622e6bc12996707172281b0e2dc8ee8445a
+
+      - name: Audit public documentation
+        run: v run studio/tools/audit_public_docs.vsh --root studio --summary
 
       - name: Setup V modules
         run: |
@@ -120,7 +120,7 @@ jobs:
 
       - name: Check V formatting
         run: |
-          mapfile -t v_files < <(git -C "$HOME/.vmodules/studio" ls-files '*.v')
+          mapfile -t v_files < <(git -C "$HOME/.vmodules/studio" ls-files '*.v' '*.vsh')
           for i in "${!v_files[@]}"; do
             v_files[i]="./studio/${v_files[i]}"
           done

@@ -11,5 +11,5 @@ Reproducible single-core (`taskset -c 0`) `-prod` benchmarks measuring:
 See [`RESULTS.md`](RESULTS.md) for measured host numbers and run locally via:
 
 ```bash
-python3 studio/benchmarks/run_benchmarks.py
+v run studio/benchmarks/run_benchmarks.vsh
 ```
