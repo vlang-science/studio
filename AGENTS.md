@@ -34,7 +34,7 @@ WCAG 2.2 AA pure-V scientific visualizer, and localhost studio server / static p
 | `examples/` | 4 runnable `main.v` programs + `examples/README.md` | Compiled & run by `bin/test` |
 | `benchmarks/` | Single-core `-prod` DAG, `.vnb.json`, and SVG render throughput benchmarks | Warm-up outside timing |
 | `docs/` | `ARCHITECTURE.md`, `SANDBOX_SECURITY.md`, `adr/ADR-001-studio-sandbox-and-reactive-dag.md` | Architecture & security contracts |
-| `bin/`, `tools/`, `.github/` | Sequential `bin/test`, `audit_public_docs.py`, Danger.js, CI/Lint workflows | VSL/VTL standards parity |
+| `bin/`, `tools/`, `.github/` | Sequential `bin/test`, `audit_public_docs.vsh`, Danger.js, CI/Lint workflows | VSL/VTL standards parity |
 
 Do **not** introduce new top-level directories or `*/v.mod` submodules without updating this map,
 `docs/ARCHITECTURE.md`, and `knownTopLevelDirs` in `.github/danger/danger-core.mjs`.
@@ -59,7 +59,7 @@ Check `pgrep -a -x v || true` before invoking V, and run from `~/.vmodules/` und
 ```bash
 ./studio/bin/test
 ./studio/bin/test --prod
-python3 studio/tools/audit_public_docs.py --root studio --summary
+v run studio/tools/audit_public_docs.vsh --root studio --summary
 node --test studio/.github/danger/dangerfile.test.mjs
-python3 studio/benchmarks/run_benchmarks.py
+v run studio/benchmarks/run_benchmarks.vsh
 ```

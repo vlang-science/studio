@@ -215,7 +215,7 @@ fn main() {
 - Desktop GUI launch (requires GTK3 / WebKitGTK 4.1 on Linux):
   `v -no-parallel -cc gcc run ./studio/desktop/cmd/main.v`
 - Benchmarks (`-prod`, `taskset -c 0`): [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md)
-  (`python3 benchmarks/run_benchmarks.py`)
+  (`v run benchmarks/run_benchmarks.vsh`)
 - PNG logo asset: [`assets/studio-logo.png`](assets/studio-logo.png)
 
 ## Verification
@@ -223,7 +223,7 @@ fn main() {
 ```bash
 ./bin/test
 ./bin/test --prod
-python3 tools/audit_public_docs.py --summary
+v run tools/audit_public_docs.vsh --summary
 node --test .github/danger/dangerfile.test.mjs
 ```
 

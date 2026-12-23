@@ -16,7 +16,7 @@ with `v -no-parallel -prod -cc gcc -cflags -fno-lto`, warm-up iterations exclude
 ## Reproducing Locally
 
 ```bash
-python3 studio/benchmarks/run_benchmarks.py
+v run studio/benchmarks/run_benchmarks.vsh
 ```
 
 All V compiler runs execute from `~/.vmodules/` under `flock` + `systemd-run` (`2G` RAM,
