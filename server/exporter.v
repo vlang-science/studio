@@ -166,3 +166,34 @@ pub fn export_static_bundle(nb core.Notebook, cfg BundleExportConfig) !StaticBun
 		bundle_sha256: digest
 	}
 }
+
+// export_print_report_html exports a self-contained print-ready HTML/PDF scientific lab report
+// with `@media print` typography and zero executable JavaScript.
+pub fn export_print_report_html(nb core.Notebook, cfg BundleExportConfig) !string {
+	bundle := export_static_bundle(nb, cfg)!
+	title := if cfg.embed_title.trim_space().len > 0 { cfg.embed_title } else { nb.title }
+	mut sb := strings.new_builder(bundle.html_fragment.len + 1024)
+	sb.writeln('<!doctype html>')
+	sb.writeln('<html lang="en">')
+	sb.writeln('<head>')
+	sb.writeln('  <meta charset="utf-8" />')
+	sb.writeln('  <meta name="viewport" content="width=device-width, initial-scale=1.0" />')
+	sb.writeln('  <title>${html.escape(title)} - Scientific Lab Report</title>')
+	sb.writeln('  <style>')
+	sb.writeln('    body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; color: #0f172a; background: #ffffff; margin: 2rem auto; max-width: 960px; line-height: 1.5; }')
+	sb.writeln('    .vnb-bundle-header { border-bottom: 2px solid #0f172a; padding-bottom: 1rem; margin-bottom: 1.5rem; }')
+	sb.writeln('    .vnb-sandbox-badge { display: inline-block; background: #e0f2fe; color: #0c4a6e; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; }')
+	sb.writeln('    .vnb-cell { border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; page-break-inside: avoid; }')
+	sb.writeln('    .vnb-cell-meta { margin-bottom: 0.5rem; font-size: 0.9rem; color: #334155; }')
+	sb.writeln('    .vnb-cell-text { background: #f8fafc; padding: 0.75rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }')
+	sb.writeln('    .vnb-cell-svg svg { max-width: 100%; height: auto; display: block; margin: 0.5rem auto; }')
+	sb.writeln('    .vnb-cell-digest { margin-top: 0.5rem; font-size: 0.75rem; color: #475569; }')
+	sb.writeln('    @media print { body { margin: 0.5in; max-width: none; } .vnb-cell { border-color: #94a3b8; } }')
+	sb.writeln('  </style>')
+	sb.writeln('</head>')
+	sb.writeln('<body>')
+	sb.writeln(bundle.html_fragment)
+	sb.writeln('</body>')
+	sb.writeln('</html>')
+	return sb.str()
+}

@@ -27,21 +27,28 @@
 
 </div>
 
-Hard-sandboxed reactive notebook DAG, pure-V **WCAG 2.2 AA** scientific/quantum/PQC/AI
-visualizers, native **Vulpi `v0.14.0`** desktop workbench, loopback-only (`127.0.0.1`) HTTP studio
-server, and zero-execution static bundle exporter across the Vlang Science ecosystem for V
-`0.5.3+`.
+Hard-sandboxed parallel reactive notebook DAG, visual node-flow pipeline workbench, **36 bounded
+typed kernels** across all 10 Vlang Science domains, embedded **`science-mcp` v0.2.0** (32 bounded
+tools + 10 WCAG 2.2 AA `ui://` MCP Apps), pure-V **WCAG 2.2 AA** visualizers (`vlib/svg`), native
+**Vulpi `v0.25.0`** desktop app, loopback-only (`127.0.0.1`) HTTP studio server, and zero-execution
+static portal / Jupyter `.ipynb` / PDF report exporter for V `0.5.3+`.
 
 ## Hard Sandbox & Security Guarantee
 
 - **Zero Arbitrary Code Execution:** `core.SandboxPolicy` enforces `allow_shell=false`,
   `allow_network=false`, `allow_arbitrary_codegen=false`, `max_cells=64`,
-  `max_output_bytes=1_048_576`, and `timeout_ms=5000`. Cells execute **only** registered
-  deterministic typed kernels (`vsl`, `vtl`, `vql`, `vdl`, `vsciml`, `vsim`, `viz`).
-- **Zero Direct `vpqc` Secrets:** `studio` never imports `vpqc` or handles private key material.
-  `viz/pqc_report.v` consumes read-only JSON matching the `vpqc.migration.InventoryReport` schema.
+  `max_output_bytes=1_048_576`, and `timeout_ms=5000`. Cells and visual pipeline nodes execute
+  **only** registered deterministic typed kernels across all 10 Vlang Science domains (`vsl`,
+  `vtl`, `vdl`, `vql`, `vpqc`, `llama`, `langchainv`, `vsciml`, `vsim`, `mcp`, `viz`, `docs`).
+- **Zero Private-Key Export (`vpqc`):** Post-quantum self-tests and NIST IR 8547 migration audits
+  never export private signing or decapsulation keys; ephemeral self-test key material is zeroized
+  immediately and sensitive parameters are redacted via `vlib/x/secret`.
+- **Multi-Window Capability Isolation:** Vulpi `v0.25.0` isolates `main` (workbench), `inspector`
+  (read-only detached visualizer), and `mcp-app` (zero-native-plugin sandbox for `ui://` MCP Apps)
+  with `require_sandbox: true`, `freeze_prototype: true`, and deny-by-default capabilities.
 - **Safe Public Web Embeds:** `server.StudioHandler` binds exclusively to loopback `127.0.0.1`
-  with `Host` and `Origin` CSRF validation; `server.export_static_bundle` emits precomputed HTML
+  with `Host` and `Origin` CSRF validation, mounts embedded `science-mcp` at `/mcp` and
+  `/.well-known/mcp/server-card.json`, and `server.export_static_bundle` emits precomputed HTML
   + `.vnb.json` fragments with zero executable `<script>` blocks for `vlang-science.github.io`.
 
 ## Installation

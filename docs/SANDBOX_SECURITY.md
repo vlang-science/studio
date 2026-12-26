@@ -31,3 +31,13 @@ Public websites (`https://vlang-science.github.io/`) MUST NEVER expose unrestric
 compilation or execution. `export_static_bundle` emits strictly precomputed cell outputs, escaped
 HTML fragments (`encoding.html.escape`), WCAG 2.2 AA SVGs, and a passive
 `<script type="application/json">` payload with zero executable JavaScript.
+
+## 4. Multi-Window Vulpi v0.25.0 Isolation & Embedded Science-MCP
+
+- `main`: Allowlisted Studio workbench commands + explicitly allowlisted Vulpi desktop plugins.
+- `inspector`: Strictly read-only notebook/visualizer inspection (`terminal.*`, `sql.*`,
+  `secure_storage.*` revoked).
+- `mcp-app`: Zero-native-plugin sandbox permitted only to invoke bounded `studio.mcp.*` commands
+  for embedded `ui://vlang-science/*` MCP Apps with `connect-src 'none'`.
+- VSim kernels unconditionally enforce `simulation_only: true`, and VPQC kernels never export
+  private keys.

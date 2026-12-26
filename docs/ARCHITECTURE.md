@@ -6,23 +6,23 @@ WCAG 2.2 AA visualization pipeline of `vlang-science/studio`.
 ## 1. Ecosystem DAG Placement
 
 ```text
-  vsl, vtl, vql, vdl, vsciml, vsim, vulpi v0.14.0    V 0.5.3 vlib (net.http, json2, encoding.html, crypto.sha256)
-                 │                                       │
-                 └───────────────────┬───────────────────┘
-                                     ▼
-                         vlang-science/studio
-          ┌──────────────┬───────────┴──────────┬──────────────┐
-          ▼              ▼                      ▼              ▼
-        viz/           core/                  server/       desktop/
- (pure-V WCAG SVGs) (DAG + SandboxPolicy) (127.0.0.1+export) (Vulpi IPC + UI)
+  vsl, vtl, vql, vdl, vpqc, langchainv, vsciml, vsim, science_mcp v0.2.0, vulpi v0.25.0    V 0.5.3 vlib (sync, datatypes.crdt, svg, mcp, x.markdown, x.secret)
+                 │                                                                              │
+                 └──────────────────────────────────────┬───────────────────────────────────────┘
+                                                        ▼
+                                            vlang-science/studio
+          ┌────────────────────┬────────────────────────┴──────────────────────┬────────────────────┐
+          ▼                    ▼                                               ▼                    ▼
+        viz/                 core/                                           server/              desktop/
+ (vlib/svg WCAG SVGs) (Parallel DAG, CRDT, Pipelines, 36 Kernels, .ipynb) (127.0.0.1 + /mcp)  (Vulpi v0.25 + SQLite)
 ```
 
-- Internal dependencies are strictly acyclic: `viz` depends only on V stdlib; `core` imports `viz`
-  and the 6 ecosystem packages (`vsl`, `vtl`, `vql`, `vdl`, `vsciml`, `vsim`); `server` imports
-  `core`, `viz`, and `vlib/net.http`; `desktop` imports `core`, `viz`, `server`, and
-  `vulpi` (`runtime`, `ipc`, `capabilities`, `webview`, `plugins.storage`, `plugins.osinfo`).
-- `studio` **never** imports `vpqc`; `viz/pqc_report.v` parses read-only JSON matching the
-  `vpqc.migration.InventoryReport` schema.
+- Internal dependencies are strictly acyclic: `viz` depends only on V stdlib (`vlib/svg`,
+  `encoding.html`); `core` imports `viz` and the Vlang Science stack (`vsl`, `vtl`, `vql`, `vdl`,
+  `vsciml`, `vsim`, `science_mcp.tools`); `server` imports `core`, `viz`, `science_mcp`, and
+  `vlib/net.http`; `desktop` imports `core`, `viz`, `server`, `science_mcp`, and `vulpi` v0.25.0.
+- Cryptographic secret isolation is enforced unconditionally: VPQC tools never export private
+  keys and `core.redact_sensitive_params` masks credentials via `vlib/x/secret`.
 
 ## 2. Package Responsibilities
 

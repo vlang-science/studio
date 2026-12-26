@@ -1,13 +1,33 @@
 {
   "name": "vlang-science-studio-desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Vulpi v0.14.0 desktop frontend for Vlang Science Studio",
+  "description": "Vulpi v0.25.0 native desktop and browser workbench frontend for Vlang Science Studio",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@vulpi-apps/api": "^0.25.0",
+    "@vulpi-apps/plugin-clipboard": "^0.25.0",
+    "@vulpi-apps/plugin-deep-link": "^0.25.0",
+    "@vulpi-apps/plugin-dialog": "^0.25.0",
+    "@vulpi-apps/plugin-global-shortcut": "^0.25.0",
+    "@vulpi-apps/plugin-menu": "^0.25.0",
+    "@vulpi-apps/plugin-notification": "^0.25.0",
+    "@vulpi-apps/plugin-opener": "^0.25.0",
+    "@vulpi-apps/plugin-os": "^0.25.0",
+    "@vulpi-apps/plugin-power": "^0.25.0",
+    "@vulpi-apps/plugin-printing": "^0.25.0",
+    "@vulpi-apps/plugin-single-instance": "^0.25.0",
+    "@vulpi-apps/plugin-sql": "^0.25.0",
+    "@vulpi-apps/plugin-storage": "^0.25.0",
+    "@vulpi-apps/plugin-tray": "^0.25.0",
+    "@vulpi-apps/plugin-updater": "^0.25.0",
+    "@vulpi-apps/plugin-window-state": "^0.25.0",
+    "@vulpi-apps/window": "^0.25.0"
   },
   "devDependencies": {
     "typescript": "^5.8.2",

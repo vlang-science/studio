@@ -9,12 +9,14 @@ on `vlang-science/studio`. Read it together with [`docs/ARCHITECTURE.md`](docs/A
 
 ## 1. Purpose and Ecosystem Boundary
 
-`studio` (`v.mod`: `name: 'studio'`, `version: '0.1.0'`, dependencies: `vsl`, `vtl`, `vql`,
-`vdl`, `vsciml`, `vsim`) is **Vlang Science Studio** — a sandboxed reactive notebook DAG,
-WCAG 2.2 AA pure-V scientific visualizer, and localhost studio server / static portal exporter.
+`studio` (`v.mod`: `name: 'studio'`, `version: '0.3.0'`, dependencies: `vsl`, `vtl`, `vql`,
+`vdl`, `vpqc`, `langchainv`, `vsciml`, `vsim`, `science_mcp`, `vulpi`) is **Vlang Science Studio** -
+a hard-sandboxed parallel reactive notebook DAG, visual node-flow pipeline workbench, pure-V
+WCAG 2.2 AA visualizer, embedded `science-mcp` v0.2.0 server, and Vulpi v0.25.0 desktop app.
 
-- `studio` MUST NEVER import `vpqc` or handle cryptographic secret material. PQC risk summaries
-  consume read-only JSON reports matching the `vpqc.migration` schema.
+- `studio` MUST NEVER export cryptographic private keys or secret material. VPQC kernels perform
+  only zero-secret FIPS 203/204/205 parameter checks/ephemeral self-tests and read-only NIST IR
+  8547 migration audits, with `vlib/x/secret` redaction on sensitive parameters.
 - `studio` MUST NEVER execute arbitrary `v run`, `os.system`, shell commands, or unconstrained
   network fetches inside notebook cells. All execution routes through `core.SandboxPolicy` and
   registered deterministic typed kernels.
@@ -30,7 +32,7 @@ WCAG 2.2 AA pure-V scientific visualizer, and localhost studio server / static p
 | `viz/` | Pure-V WCAG 2.2 AA SVG & JSON visualizers (`plot`, `quantum_tensor`, `pqc_report`, `ai_trace`, `accessibility`) | Light/dark CSS vars, `role="img"`, `<title>`, `<desc>` |
 | `core/` | Reactive notebook DAG (`Notebook`, `Cell`, topological sort, cycle rejection, dirty invalidation, `.vnb.json`) & `SandboxPolicy` typed kernels | Dispatches to `vsl`, `vtl`, `vql`, `vdl`, `vsciml`, `vsim` |
 | `server/` | Loopback-only (`127.0.0.1`) `StudioHandler` with Origin/CSRF checks + static `.vnb.json` / HTML-fragment bundle exporter | Zero unrestricted execution on public websites |
-| `desktop/` | Vulpi `v0.14.0` desktop workbench (`StudioDesktopApp`, capability-gated `vulpi.ipc.Router`, `vulpi://app/` embedded `dist/`, `cmd/main.v`, `frontend/`) | Zero-port IPC (`vulpi://app`), deny-by-default `PermissionSet`, `MockBackend` headless tests |
+| `desktop/` | Vulpi `v0.25.0` desktop workbench (`StudioDesktopApp`, multi-window capability isolation `main`/`inspector`/`mcp-app`, SQLite Experiment Tracker, embedded `science-mcp` v0.2.0, `@vulpi-apps/*` `0.25.0` frontend, `cmd/main.v`) | Zero-port IPC (`vulpi://app`), deny-by-default `PermissionSet`, `MockBackend` headless tests |
 | `examples/` | 4 runnable `main.v` programs + `examples/README.md` | Compiled & run by `bin/test` |
 | `benchmarks/` | Single-core `-prod` DAG, `.vnb.json`, and SVG render throughput benchmarks | Warm-up outside timing |
 | `docs/` | `ARCHITECTURE.md`, `SANDBOX_SECURITY.md`, `adr/ADR-001-studio-sandbox-and-reactive-dag.md` | Architecture & security contracts |

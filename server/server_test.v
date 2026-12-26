@@ -235,3 +235,95 @@ fn test_safe_markdown_html_rendering_and_xss_stripping() {
 	assert bundle.html_fragment.contains('<h2>Summary</h2>')
 	assert bundle.html_fragment.contains('<strong>GFM</strong>')
 }
+
+fn test_embedded_science_mcp_routes_templates_pipeline_and_print_report() {
+	mut handler := new_studio_handler(ServerConfig{}, sample_notebook()) or { panic(err) }
+
+	// /.well-known/mcp/server-card.json and /mcp/server-card
+	res_wk := handler.handle(http.Request{
+		method: .get
+		url:    '/.well-known/mcp/server-card.json'
+		header: http.new_header_from_map({
+			.host: '127.0.0.1:8765'
+		})
+	})
+	assert res_wk.status_code == 200
+	assert res_wk.body.contains('science-mcp')
+
+	res_card := handler.handle(http.Request{
+		method: .get
+		url:    '/mcp/server-card'
+		header: http.new_header_from_map({
+			.host: '127.0.0.1:8765'
+		})
+	})
+	assert res_card.status_code == 200
+	assert res_card.body.contains('science-mcp')
+
+	// /api/mcp/tools (32 tools) & /api/mcp/ui (10 MCP Apps) & /api/mcp/call
+	res_tools := handler.handle(http.Request{
+		method: .get
+		url:    '/api/mcp/tools'
+		header: http.new_header_from_map({
+			.host: '127.0.0.1:8765'
+		})
+	})
+	assert res_tools.status_code == 200
+	assert res_tools.body.contains('vsl_solve_linear')
+	assert res_tools.body.contains('vpqc_params_selftest')
+
+	res_ui := handler.handle(http.Request{
+		method: .get
+		url:    '/api/mcp/ui/vql'
+		header: http.new_header_from_map({
+			.host: '127.0.0.1:8765'
+		})
+	})
+	assert res_ui.status_code == 200
+	assert res_ui.body.contains('<!doctype html>') || res_ui.body.contains('<!DOCTYPE html>')
+
+	res_call := handler.handle(http.Request{
+		method: .post
+		url:    '/api/mcp/call'
+		header: http.new_header_from_map({
+			.host:         '127.0.0.1:8765'
+			.origin:       'http://127.0.0.1:8765'
+			.content_type: 'application/json'
+		})
+		data:   '{"name":"vpqc_params_selftest","arguments":"{\\"scheme\\":\\"ml-kem-768\\",\\"run_selftest\\":true}"}'
+	})
+	assert res_call.status_code == 200
+	assert res_call.body.to_lower().contains('ml-kem-768')
+
+	// /api/templates and /api/templates/load
+	res_tpls := handler.handle(http.Request{
+		method: .get
+		url:    '/api/templates'
+		header: http.new_header_from_map({
+			.host: '127.0.0.1:8765'
+		})
+	})
+	assert res_tpls.status_code == 200
+	assert res_tpls.body.contains('tpl-vql-quantum-qec')
+
+	// /api/notebook/export-report & /api/notebook/export-ipynb
+	res_rep := handler.handle(http.Request{
+		method: .get
+		url:    '/api/notebook/export-report'
+		header: http.new_header_from_map({
+			.host: '127.0.0.1:8765'
+		})
+	})
+	assert res_rep.status_code == 200
+	assert res_rep.body.contains('@media print')
+
+	res_ipynb := handler.handle(http.Request{
+		method: .get
+		url:    '/api/notebook/export-ipynb'
+		header: http.new_header_from_map({
+			.host: '127.0.0.1:8765'
+		})
+	})
+	assert res_ipynb.status_code == 200
+	assert res_ipynb.body.contains('"nbformat": 4')
+}
