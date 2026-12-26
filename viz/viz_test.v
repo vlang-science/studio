@@ -157,3 +157,40 @@ fn test_ai_trace_visualizer() {
 	assert svg.contains('prompt_guard [guard]')
 	assert svg.contains('role="img"')
 }
+
+fn test_vlib_svg_badge_bar_chart_and_rasterization() {
+	badge := build_vlib_svg_badge('VSim Safety', 'simulation_only', '#047857') or { panic(err) }
+	assert badge.contains('<svg')
+	assert badge.contains('role="img"')
+	assert badge.contains('simulation_only')
+
+	bars := render_bar_chart_svg([
+		BarItem{
+			label:       'f16'
+			value:       14.2
+			color_index: 0
+		},
+		BarItem{
+			label:       'q8_0'
+			value:       7.8
+			color_index: 1
+		},
+		BarItem{
+			label:       'q4_k_m'
+			value:       4.6
+			color_index: 2
+		},
+	], BarChartConfig{
+		title:   'GGUF Memory Footprint'
+		y_label: 'GiB'
+		unit:    'GiB'
+	}) or { panic(err) }
+	assert bars.contains('role="img"')
+	assert bars.contains('GGUF Memory Footprint')
+	assert bars.contains('q4_k_m')
+
+	raster := rasterize_svg_rgba(badge, 160, 22) or { panic(err) }
+	assert raster.width == 160
+	assert raster.height == 22
+	assert raster.rgba.len == 160 * 22 * 4
+}

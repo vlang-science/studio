@@ -4,6 +4,12 @@ exclude = [
   '^https://vlang-science\.github\.io/studio(?:/.*)?$',
   '^https://github\.com/orgs/vlang-science/projects/.*$',
   '^https://api\.nuget\.org/v3-flatcontainer/microsoft\.web\.webview2/\$',
+  '^https://github\.com/vlang-science/studio/releases/latest/download/latest\.json$',
+  '^https://opencollective\.com/.*$',
+]
+
+exclude_path = [
+  'desktop/frontend/package-lock.json',
 ]
 
 timeout = 30

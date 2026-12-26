@@ -143,20 +143,45 @@ jobs:
           ref: main
           path: vsim
 
+      - name: Checkout VPQC dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vpqc
+          ref: main
+          path: vpqc
+
+      - name: Checkout LangChainV dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/langchainv
+          ref: main
+          path: langchainv
+
+      - name: Checkout Science-MCP dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/science-mcp
+          ref: main
+          path: science-mcp
+
       - name: Checkout Vulpi dependency
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           repository: vulpi-apps/vulpi
-          ref: v0.14.0
+          ref: main
           path: vulpi
 
-      - name: Install Linux desktop WebView headers
+      - name: Install Linux desktop WebView and SQLite headers
         run: |
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update && \
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install --quiet -y --no-install-recommends \
             libgtk-3-dev \
             libwebkit2gtk-4.1-dev \
+            libsqlite3-dev \
             pkg-config
 
       - name: Setup V
@@ -174,6 +199,10 @@ jobs:
           mv ./vdl "$HOME/.vmodules/vdl"
           mv ./vsciml "$HOME/.vmodules/vsciml"
           mv ./vsim "$HOME/.vmodules/vsim"
+          mv ./vpqc "$HOME/.vmodules/vpqc"
+          mv ./langchainv "$HOME/.vmodules/langchainv"
+          mv ./science-mcp "$HOME/.vmodules/science-mcp"
+          ln -sfn "$HOME/.vmodules/science-mcp" "$HOME/.vmodules/science_mcp"
           mv ./vulpi "$HOME/.vmodules/vulpi"
 
       - name: Run sequential package tests and examples

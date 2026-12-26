@@ -60,7 +60,9 @@ fn test_headless_mock_backend_lifecycle_and_smoke() {
 	assert mock.created_count() == 1
 	assert mock.destroyed_count() == 1
 	assert health_json.contains('"status":"ok"')
-	assert health_json.contains('"kernel_count":12')
+	assert health_json.contains('"kernel_count":36')
+	assert health_json.contains('"mcp_tool_count":32')
+	assert health_json.contains('"mcp_ui_count":10')
 	assert health_json.contains('"allow_shell":false')
 	assert health_json.contains('"allow_network":false')
 	assert health_json.contains('"allow_arbitrary_codegen":false')
@@ -99,6 +101,106 @@ fn test_capability_deny_by_default_and_origin_window_isolation() {
 	out_ok := app.dispatch_bridge_message(raw_ok, studio_window_name, app_origin)
 	assert out_ok.ok
 	assert out_ok.result.contains('"app_id":"io.vlangscience.studio"')
+
+	// Inspector window gets read-only studio.notebook.get but is denied terminal & sql
+	insp_ok := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('insp-1',
+		'studio.notebook.get', '')), inspector_window_name, app_origin)
+	assert insp_ok.ok
+	insp_denied := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('insp-2',
+		'terminal.spawn', '{}')), inspector_window_name, app_origin)
+	assert !insp_denied.ok
+	assert insp_denied.error_msg.contains('capability denied')
+
+	// MCP App ChildWebview window can call MCP tools/UI but has zero native plugins
+	mcp_ok := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('mcp-1',
+		'studio.mcp.list_tools', '')), mcp_app_window_name, app_origin)
+	assert mcp_ok.ok
+	assert mcp_ok.result.contains('vsl_solve_linear')
+	for forbidden_native in ['terminal.spawn', 'sql.query', 'dialog.open', 'clipboard.read_text',
+		'store.set', 'storage.set'] {
+		mcp_denied := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('mcp-deny',
+			forbidden_native, '{}')), mcp_app_window_name, app_origin)
+		assert !mcp_denied.ok
+		assert mcp_denied.error_msg.contains('capability denied')
+	}
+}
+
+fn test_vulpi_v025_plugins_sql_experiments_mcp_apps_templates_and_crdt() {
+	storage_dir := make_temp_storage_dir('v025')
+	defer { os.rmdir_all(storage_dir) or {} }
+
+	mut app := new_studio_desktop_app(storage_dir: storage_dir)!
+	defer {
+		if app.experiments != unsafe { nil } {
+			app.experiments.close()
+		}
+	}
+
+	// Templates & pipeline IPC
+	tpl_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('t-1',
+		'studio.templates.list', '')), studio_window_name, app_origin)
+	assert tpl_res.ok
+	assert tpl_res.result.contains('tpl-vpqc-audit-selftest')
+
+	load_tpl := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('t-2',
+		'studio.templates.load', '{"template_id":"tpl-vpqc-audit-selftest"}')), studio_window_name,
+		app_origin)
+	assert load_tpl.ok
+
+	// Experiment tracker recorded the run (backed by plugin-sql on Unix)
+	exp_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('e-1',
+		'studio.experiments.list', '')), studio_window_name, app_origin)
+	assert exp_res.ok
+	assert exp_res.result.contains('tpl-vpqc-audit-selftest')
+
+	// Embedded Science-MCP tool call + UI resource + Server Card
+	call_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('m-1',
+		'studio.mcp.call_tool', '{"name":"vsl_solve_linear","arguments":"{\\"a\\":[[2,0],[0,4]],\\"b\\":[6,8]}"}')),
+		studio_window_name, app_origin)
+	assert call_res.ok
+	assert call_res.result.contains('vsl_solve_linear')
+
+	ui_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('m-2',
+		'studio.mcp.read_ui', '{"slug":"vql"}')), studio_window_name, app_origin)
+	assert ui_res.ok
+	assert ui_res.result.contains('connect-src')
+
+	card_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('m-3',
+		'studio.mcp.server_card', '')), studio_window_name, app_origin)
+	assert card_res.ok
+	assert card_res.result.contains('science-mcp')
+
+	// Vulpi v0.25.0 plugin adapters: terminal.engine_info, confinement.capabilities, os.info, sql.list_statements
+	term_info := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('v-1',
+		'terminal.engine_info', '{}')), studio_window_name, app_origin)
+	assert term_info.ok
+	assert term_info.result.contains('backend')
+
+	conf_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('v-2',
+		'confinement.capabilities', '{}')), studio_window_name, app_origin)
+	assert conf_res.ok
+
+	os_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('v-3', 'os.info',
+		'{}')), studio_window_name, app_origin)
+	assert os_res.ok
+
+	$if !windows {
+		sql_stmts := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('v-4',
+			'sql.list_statements', '{"db":"studio"}')), studio_window_name, app_origin)
+		assert sql_stmts.ok
+		assert sql_stmts.result.contains('list_runs')
+	}
+
+	// Jupyter .ipynb export & print report export
+	ipynb_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('ip-1',
+		'studio.notebook.export_ipynb', '')), studio_window_name, app_origin)
+	assert ipynb_res.ok
+	assert ipynb_res.result.contains('"nbformat": 4')
+
+	rep_res := app.dispatch_bridge_message(ipc.encode_message(ipc.new_message('rp-1',
+		'studio.notebook.export_report', '')), studio_window_name, app_origin)
+	assert rep_res.ok
+	assert rep_res.result.contains('@media print')
 }
 
 fn test_reactive_dag_ipc_add_update_run_and_static_export() {

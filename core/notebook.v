@@ -8,15 +8,37 @@ pub enum CellKind {
 	markdown
 	vsl_stats
 	vsl_ode
+	vsl_linear
+	vsl_fft
+	vsl_roots
+	vsl_ml
 	vtl_tensor
+	vtl_svd
+	vtl_autograd
+	vtl_layers
 	vql_bloch
 	vql_qec
+	vql_sim
+	vql_qasm3
+	vql_vqe
 	vdl_query
+	vdl_sketches
+	vpqc_selftest
+	vpqc_audit
+	llama_gguf
+	llama_memory
+	langchain_prompt
+	langchain_lsh
+	langchain_eval
 	vsciml_pinn
+	vsciml_heat
+	vsciml_sindy
 	vsim_cartpole
+	vsim_robotics
 	viz_plot
 	viz_pqc_report
 	viz_ai_trace
+	mcp_tool
 }
 
 // CellStatus tracks reactive dirty/clean execution state inside the notebook DAG.
@@ -313,15 +335,37 @@ fn kind_to_string(k CellKind) string {
 		.markdown { 'markdown' }
 		.vsl_stats { 'vsl_stats' }
 		.vsl_ode { 'vsl_ode' }
+		.vsl_linear { 'vsl_linear' }
+		.vsl_fft { 'vsl_fft' }
+		.vsl_roots { 'vsl_roots' }
+		.vsl_ml { 'vsl_ml' }
 		.vtl_tensor { 'vtl_tensor' }
+		.vtl_svd { 'vtl_svd' }
+		.vtl_autograd { 'vtl_autograd' }
+		.vtl_layers { 'vtl_layers' }
 		.vql_bloch { 'vql_bloch' }
 		.vql_qec { 'vql_qec' }
+		.vql_sim { 'vql_sim' }
+		.vql_qasm3 { 'vql_qasm3' }
+		.vql_vqe { 'vql_vqe' }
 		.vdl_query { 'vdl_query' }
+		.vdl_sketches { 'vdl_sketches' }
+		.vpqc_selftest { 'vpqc_selftest' }
+		.vpqc_audit { 'vpqc_audit' }
+		.llama_gguf { 'llama_gguf' }
+		.llama_memory { 'llama_memory' }
+		.langchain_prompt { 'langchain_prompt' }
+		.langchain_lsh { 'langchain_lsh' }
+		.langchain_eval { 'langchain_eval' }
 		.vsciml_pinn { 'vsciml_pinn' }
+		.vsciml_heat { 'vsciml_heat' }
+		.vsciml_sindy { 'vsciml_sindy' }
 		.vsim_cartpole { 'vsim_cartpole' }
+		.vsim_robotics { 'vsim_robotics' }
 		.viz_plot { 'viz_plot' }
 		.viz_pqc_report { 'viz_pqc_report' }
 		.viz_ai_trace { 'viz_ai_trace' }
+		.mcp_tool { 'mcp_tool' }
 	}
 }
 
@@ -330,17 +374,89 @@ fn kind_from_string(s string) !CellKind {
 		'markdown' { .markdown }
 		'vsl_stats' { .vsl_stats }
 		'vsl_ode' { .vsl_ode }
+		'vsl_linear' { .vsl_linear }
+		'vsl_fft' { .vsl_fft }
+		'vsl_roots' { .vsl_roots }
+		'vsl_ml' { .vsl_ml }
 		'vtl_tensor' { .vtl_tensor }
+		'vtl_svd' { .vtl_svd }
+		'vtl_autograd' { .vtl_autograd }
+		'vtl_layers' { .vtl_layers }
 		'vql_bloch' { .vql_bloch }
 		'vql_qec' { .vql_qec }
+		'vql_sim' { .vql_sim }
+		'vql_qasm3' { .vql_qasm3 }
+		'vql_vqe' { .vql_vqe }
 		'vdl_query' { .vdl_query }
+		'vdl_sketches' { .vdl_sketches }
+		'vpqc_selftest' { .vpqc_selftest }
+		'vpqc_audit' { .vpqc_audit }
+		'llama_gguf' { .llama_gguf }
+		'llama_memory' { .llama_memory }
+		'langchain_prompt' { .langchain_prompt }
+		'langchain_lsh' { .langchain_lsh }
+		'langchain_eval' { .langchain_eval }
 		'vsciml_pinn' { .vsciml_pinn }
+		'vsciml_heat' { .vsciml_heat }
+		'vsciml_sindy' { .vsciml_sindy }
 		'vsim_cartpole' { .vsim_cartpole }
+		'vsim_robotics' { .vsim_robotics }
 		'viz_plot' { .viz_plot }
 		'viz_pqc_report' { .viz_pqc_report }
 		'viz_ai_trace' { .viz_ai_trace }
+		'mcp_tool' { .mcp_tool }
 		else { return error('core.notebook_from_vnb_json: unknown CellKind `${s}`') }
 	}
+}
+
+// cell_kind_from_kernel maps a canonical kernel identifier to its default `CellKind`.
+pub fn cell_kind_from_kernel(kernel string) !CellKind {
+	return match kernel.trim_space() {
+		'markdown.render' { .markdown }
+		'vsl.stats_summary' { .vsl_stats }
+		'vsl.ode_harmonic' { .vsl_ode }
+		'vsl.linear_solve' { .vsl_linear }
+		'vsl.fft_spectrum' { .vsl_fft }
+		'vsl.roots_integrate' { .vsl_roots }
+		'vsl.ml_pca_kmeans' { .vsl_ml }
+		'vtl.tensor_summary' { .vtl_tensor }
+		'vtl.tensor_svd' { .vtl_svd }
+		'vtl.autograd_check' { .vtl_autograd }
+		'vtl.layer_flops' { .vtl_layers }
+		'vdl.frame_query', 'vdl.filter_aggregate' { .vdl_query }
+		'vdl.sketches_profile' { .vdl_sketches }
+		'vql.bloch_circuit' { .vql_bloch }
+		'vql.qec_steane', 'vql.qec_decoder_bench' { .vql_qec }
+		'vql.statevector_sim' { .vql_sim }
+		'vql.qasm3_analyze' { .vql_qasm3 }
+		'vql.vqe_qaoa' { .vql_vqe }
+		'vpqc.selftest_params' { .vpqc_selftest }
+		'vpqc.migration_audit' { .vpqc_audit }
+		'llama.gguf_inspect' { .llama_gguf }
+		'llama.memory_budget' { .llama_memory }
+		'langchainv.prompt_render' { .langchain_prompt }
+		'langchainv.lsh_dedup' { .langchain_lsh }
+		'langchainv.eval_trace' { .langchain_eval }
+		'vsciml.pinn_poisson' { .vsciml_pinn }
+		'vsciml.pinn_heat' { .vsciml_heat }
+		'vsciml.sindy_uq' { .vsciml_sindy }
+		'vsim.cartpole_lqr' { .vsim_cartpole }
+		'vsim.robotics_mpc_rl' { .vsim_robotics }
+		'viz.line_plot' { .viz_plot }
+		'viz.pqc_risk' { .viz_pqc_report }
+		'viz.ai_trace' { .viz_ai_trace }
+		'mcp.tool_run' { .mcp_tool }
+		else { return error('core.cell_kind_from_kernel: unknown kernel `${kernel}`') }
+	}
+}
+
+// cell_kind_from_string parses a `CellKind` string name or falls back to `cell_kind_from_kernel`.
+pub fn cell_kind_from_string(raw_kind string, kernel string) !CellKind {
+	k := raw_kind.trim_space()
+	if k != '' {
+		return kind_from_string(k)
+	}
+	return cell_kind_from_kernel(kernel)
 }
 
 fn status_to_string(st CellStatus) string {
@@ -410,7 +526,7 @@ pub fn notebook_from_vnb_json(raw string) !Notebook {
 	dto := json2.decode[NotebookDto](trimmed) or {
 		return error('core.notebook_from_vnb_json: invalid JSON: ${err}')
 	}
-	if dto.schema_version != 'vnb/1.0' {
+	if dto.schema_version !in ['vnb/1.0', 'vnb/1.1'] {
 		return error('core.notebook_from_vnb_json: unsupported schema_version `${dto.schema_version}`')
 	}
 	validate_policy(dto.policy)!

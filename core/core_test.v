@@ -317,3 +317,200 @@ fn test_cell_output_lru_cache_and_secret_param_redaction() {
 	assert redacted['api_key'] == '[REDACTED]'
 	assert redacted['omega'] == '2.5'
 }
+
+fn test_parallel_dag_scheduler_progress_and_cancellation() {
+	mut nb := new_notebook(id: 'parallel-dag') or { panic(err) }
+	nb.add_cell(Cell{
+		id:     'a'
+		kind:   .vsl_stats
+		kernel: 'vsl.stats_summary'
+		params: {
+			'values': '1,2,3,4'
+		}
+	}) or { panic(err) }
+	nb.add_cell(Cell{
+		id:     'b'
+		kind:   .vql_qec
+		kernel: 'vql.qec_steane'
+		params: {
+			'qubit': '2'
+			'pauli': 'x'
+		}
+	}) or { panic(err) }
+	nb.add_cell(Cell{
+		id:         'c'
+		kind:       .markdown
+		kernel:     'markdown.render'
+		depends_on: ['a', 'b']
+		source:     'Joined wave'
+	}) or { panic(err) }
+
+	waves := dag_levels(nb) or { panic(err) }
+	assert waves.len == 2
+	assert waves[0] == ['a', 'b']
+	assert waves[1] == ['c']
+
+	mut seen_events := []string{}
+	mut seen_ptr := &seen_events
+	sum := run_notebook_parallel(mut nb,
+		only_dirty:  false
+		on_progress: fn [mut seen_ptr] (ev ProgressEvent) {
+			seen_ptr << '${ev.cell_id}:${ev.status}'
+		}
+	) or { panic(err) }
+	assert sum.executed_cells.len == 3
+	assert seen_events.len >= 3
+
+	// Cancelled token stops execution before running
+	mut token := new_cancellation_token()
+	token.cancel()
+	if _ := run_notebook_parallel(mut nb, only_dirty: false, cancel: token) {
+		assert false, 'expected cancelled run_notebook_parallel to error'
+	}
+}
+
+fn test_crdt_cell_text_buffer_convergence_and_notebook_sync() {
+	mut nb := new_notebook(id: 'crdt-nb') or { panic(err) }
+	nb.add_cell(Cell{
+		id:     'notes'
+		kind:   .markdown
+		kernel: 'markdown.render'
+		source: 'Hello'
+	}) or { panic(err) }
+
+	mut peer_a := new_cell_text_buffer('notes', 'peer-a', 'Hello') or { panic(err) }
+	mut peer_b := new_cell_text_buffer('notes', 'peer-b', '') or { panic(err) }
+	peer_b.merge(&peer_a) or { panic(err) }
+	assert peer_b.text() == 'Hello'
+
+	peer_a.insert(peer_a.len(), ' Studio') or { panic(err) }
+	peer_b.insert(peer_b.len(), '!') or { panic(err) }
+	peer_a.merge(&peer_b) or { panic(err) }
+	peer_b.merge(&peer_a) or { panic(err) }
+	assert peer_a.text() == peer_b.text()
+	assert peer_a.text().contains('Hello')
+	assert peer_a.text().contains('Studio')
+	assert peer_a.text().contains('!')
+
+	peer_a.sync_to_notebook(mut nb) or { panic(err) }
+	assert nb.cells[0].source == peer_a.text()
+	assert nb.cells[0].status == .dirty
+}
+
+fn test_extended_36_kernels_across_all_10_domains() {
+	all := registered_kernels()
+	assert all.len >= 36
+
+	mut nb := new_notebook(id: 'ten-domains') or { panic(err) }
+	sample_kernels := [
+		'vsl.linear_solve',
+		'vsl.fft_spectrum',
+		'vsl.roots_integrate',
+		'vsl.ml_pca_kmeans',
+		'vtl.tensor_svd',
+		'vtl.autograd_check',
+		'vtl.layer_flops',
+		'vdl.filter_aggregate',
+		'vdl.sketches_profile',
+		'vql.statevector_sim',
+		'vql.qasm3_analyze',
+		'vql.qec_decoder_bench',
+		'vql.vqe_qaoa',
+		'vpqc.selftest_params',
+		'vpqc.migration_audit',
+		'llama.memory_budget',
+		'langchainv.prompt_render',
+		'langchainv.lsh_dedup',
+		'langchainv.eval_trace',
+		'vsciml.pinn_heat',
+		'vsciml.sindy_uq',
+		'vsim.robotics_mpc_rl',
+		'mcp.tool_run',
+	]
+	for idx, k in sample_kernels {
+		kind := cell_kind_from_kernel(k) or { panic(err) }
+		nb.add_cell(Cell{
+			id:     'k_${idx}'
+			title:  k
+			kind:   kind
+			kernel: k
+		}) or { panic(err) }
+	}
+	res := run_notebook_parallel(mut nb, only_dirty: false) or { panic(err) }
+	assert res.executed_cells.len == sample_kernels.len
+	for c in nb.cells {
+		assert c.status == .executed
+		assert c.output.json_payload.len > 0
+		if c.kernel == 'vpqc.selftest_params' {
+			assert !c.output.json_payload.contains('private_key_bytes')
+		}
+		if c.kernel == 'vsim.robotics_mpc_rl' {
+			assert c.output.metrics['simulation_only'] == 1.0
+		}
+	}
+}
+
+fn test_visual_pipeline_templates_and_ipynb_roundtrip() {
+	templates := starter_templates()
+	assert templates.len == 10
+
+	policy := default_sandbox_policy()
+	mut p := templates[0].pipeline
+	exec_res := execute_pipeline(mut p, policy) or { panic(err) }
+	assert exec_res.order.len == p.nodes.len
+	assert exec_res.summary.executed_cells.len == p.nodes.len
+
+	nb := pipeline_to_notebook(p, policy) or { panic(err) }
+	p_back := notebook_to_pipeline(nb)
+	assert p_back.nodes.len == nb.cells.len
+	assert p_back.edges.len == 1
+
+	// Cycle detection in visual pipeline
+	bad_pipe := VisualPipeline{
+		id:    'bad'
+		title: 'Cycle'
+		nodes: [
+			PipelineNode{
+				id:     'n1'
+				kernel: 'markdown.render'
+			},
+			PipelineNode{
+				id:     'n2'
+				kernel: 'markdown.render'
+			},
+		]
+		edges: [
+			PipelineEdge{
+				id:        'e1'
+				from_node: 'n1'
+				to_node:   'n2'
+			},
+			PipelineEdge{
+				id:        'e2'
+				from_node: 'n2'
+				to_node:   'n1'
+			},
+		]
+	}
+	if _ := validate_pipeline(bad_pipe, policy) {
+		assert false, 'expected cyclic pipeline to be rejected'
+	}
+
+	// Bidirectional .ipynb roundtrip
+	mut nb_exec := nb
+	run_notebook(mut nb_exec, false) or { panic(err) }
+	ipynb_raw := notebook_to_ipynb(nb_exec)
+	assert ipynb_raw.contains('"nbformat": 4')
+	assert ipynb_raw.contains('vsl.ode_harmonic')
+
+	imported := notebook_from_ipynb(ipynb_raw, policy) or { panic(err) }
+	assert imported.cells.len == nb_exec.cells.len
+	assert imported.cells[0].kernel == 'vsl.ode_harmonic'
+
+	// Foreign arbitrary code cell in .ipynb must downgrade to read-only markdown
+	foreign_ipynb := '{"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[{"cell_type":"code","metadata":{},"source":["import os; print(1)"]}]}'
+	safe_nb := notebook_from_ipynb(foreign_ipynb, policy) or { panic(err) }
+	assert safe_nb.cells.len == 1
+	assert safe_nb.cells[0].kernel == 'markdown.render'
+	assert safe_nb.cells[0].source.contains('read-only')
+}

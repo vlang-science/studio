@@ -179,12 +179,36 @@ jobs:
           ref: main
           path: vsim
 
+      - name: Checkout VPQC dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/vpqc
+          ref: main
+          path: vpqc
+
+      - name: Checkout LangChainV dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/langchainv
+          ref: main
+          path: langchainv
+
+      - name: Checkout Science-MCP dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang-science/science-mcp
+          ref: main
+          path: science-mcp
+
       - name: Checkout Vulpi dependency
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           repository: vulpi-apps/vulpi
-          ref: v0.14.0
+          ref: main
           path: vulpi
 
       - name: Setup pinned V (Linux / macOS)
@@ -248,9 +272,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ~/.vmodules
-          for mod in studio vsl vtl vql vdl vsciml vsim vulpi; do
+          for mod in studio vsl vtl vql vdl vsciml vsim vpqc langchainv science-mcp vulpi; do
             ln -sfn "$PWD/${mod}" "$HOME/.vmodules/${mod}"
           done
+          ln -sfn "$PWD/science-mcp" "$HOME/.vmodules/science_mcp"
 
       - name: Link V modules (Windows)
         if: matrix.kind == 'windows'
@@ -259,11 +284,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $vmod = Join-Path $env:USERPROFILE '.vmodules'
           New-Item -ItemType Directory -Force $vmod | Out-Null
-          foreach ($mod in @('studio', 'vsl', 'vtl', 'vql', 'vdl', 'vsciml', 'vsim', 'vulpi')) {
+          foreach ($mod in @('studio', 'vsl', 'vtl', 'vql', 'vdl', 'vsciml', 'vsim', 'vpqc', 'langchainv', 'science-mcp', 'vulpi')) {
             $link = Join-Path $vmod $mod
             if (Test-Path $link) { Remove-Item -Force $link }
             New-Item -ItemType Junction -Path $link -Target (Join-Path (Get-Location).Path $mod) | Out-Null
           }
+          $smcpLink = Join-Path $vmod 'science_mcp'
+          if (Test-Path $smcpLink) { Remove-Item -Force $smcpLink }
+          New-Item -ItemType Junction -Path $smcpLink -Target (Join-Path (Get-Location).Path 'science-mcp') | Out-Null
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -334,6 +362,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install --quiet -y --no-install-recommends \
             libgtk-3-dev \
             libwebkit2gtk-4.1-dev \
+            libsqlite3-dev \
             pkg-config \
             squashfs-tools \
             desktop-file-utils \
@@ -698,12 +727,21 @@ jobs:
               },
               {
                   "type": "framework",
-                  "bom-ref": "pkg:github/vulpi-apps/vulpi@v0.14.0",
+                  "bom-ref": "pkg:github/vulpi-apps/vulpi@v0.25.0",
                   "name": "vulpi-apps/vulpi",
-                  "version": "v0.14.0",
+                  "version": "v0.25.0",
                   "description": "Vulpi native desktop shell and webview capability runtime",
                   "licenses": [{"license": {"id": "MIT"}}],
-                  "purl": "pkg:github/vulpi-apps/vulpi@v0.14.0",
+                  "purl": "pkg:github/vulpi-apps/vulpi@v0.25.0",
+              },
+              {
+                  "type": "library",
+                  "bom-ref": "pkg:github/vlang-science/science-mcp@v0.2.0",
+                  "name": "vlang-science/science-mcp",
+                  "version": "v0.2.0",
+                  "description": "Embedded Model Context Protocol server with 32 bounded scientific tools and 10 WCAG 2.2 AA MCP Apps",
+                  "licenses": [{"license": {"id": "MIT"}}],
+                  "purl": "pkg:github/vlang-science/science-mcp@v0.2.0",
               },
           ]
 
@@ -744,7 +782,8 @@ jobs:
                       "ref": root_purl,
                       "dependsOn": [
                           f"pkg:vlang/v@{v_pin}",
-                          "pkg:github/vulpi-apps/vulpi@v0.14.0",
+                          "pkg:github/vulpi-apps/vulpi@v0.25.0",
+                          "pkg:github/vlang-science/science-mcp@v0.2.0",
                       ] + [f"asset:{a}" for a in sorted(assets)],
                   }
               ],

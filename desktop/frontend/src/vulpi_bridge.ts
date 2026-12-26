@@ -1,95 +1,79 @@
-export type VulpiHandler<TPayload = unknown> = (payload: TPayload) => void;
-export type Unsubscribe = () => void;
+import {
+  invoke as vulpiInvoke,
+  isBridgeAvailable as vulpiIsBridgeAvailable,
+  listen as vulpiListen,
+  VulpiError,
+  type InvokeOptions,
+  type Unsubscribe,
+  type VulpiHandler,
+} from "@vulpi-apps/api";
+import { clipboard } from "@vulpi-apps/plugin-clipboard";
+import { printing } from "@vulpi-apps/plugin-printing";
 
-export interface InvokeOptions {
-  timeoutMs?: number;
-  signal?: AbortSignal;
-  requestId?: string;
-}
-
-export interface VulpiBridge {
-  invoke(command: string, args?: unknown, options?: InvokeOptions): Promise<unknown>;
-  cancel?(id: string): boolean | Promise<boolean>;
-  listen?(event: string, handler: VulpiHandler): Unsubscribe | Promise<Unsubscribe>;
-  emit?(event: string, payload?: unknown): Promise<void> | void;
-}
-
-interface AnyGlobal {
-  window?: { __vulpi__?: VulpiBridge };
-  __vulpi__?: VulpiBridge;
-}
-
-export class VulpiError extends Error {
-  readonly code: string;
-
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = "VulpiError";
-    this.code = code;
-  }
-}
-
-function resolveBridge(): VulpiBridge | undefined {
-  const g = globalThis as unknown as AnyGlobal;
-  return g.window?.__vulpi__ ?? g.__vulpi__;
-}
+export { VulpiError, type InvokeOptions, type Unsubscribe, type VulpiHandler };
 
 export function isBridgeAvailable(): boolean {
-  const b = resolveBridge();
-  return Boolean(b && typeof b.invoke === "function");
+  return vulpiIsBridgeAvailable();
 }
 
-export function getBridge(): VulpiBridge {
-  const bridge = resolveBridge();
-  if (!bridge || typeof bridge.invoke !== "function") {
-    throw new VulpiError(
-      "bridge_unavailable",
-      "Vulpi bridge unavailable: window.__vulpi__ is not present. Launch inside Vlang Science Studio Desktop."
-    );
-  }
-  return bridge;
-}
-
-export async function invoke<T = string>(
+export async function invoke<T = unknown>(
   command: string,
   args?: unknown,
   options?: InvokeOptions
 ): Promise<T> {
-  if (!command) {
-    throw new VulpiError("invalid_argument", "invoke: command must be non-empty");
-  }
-  const bridge = getBridge();
-  return (await bridge.invoke(command, args ?? "", options)) as T;
+  return (await vulpiInvoke<T>(command, args ?? "", options)) as T;
 }
 
 export function listen<TPayload = string>(
   event: string,
   handler: VulpiHandler<TPayload>
 ): Unsubscribe {
-  const bridge = getBridge();
-  if (typeof bridge.listen !== "function") {
-    throw new VulpiError("bridge_unavailable", "Vulpi bridge does not support listen()");
+  if (!vulpiIsBridgeAvailable()) {
+    return () => undefined;
   }
-  let cleanup: Unsubscribe | undefined;
-  let cancelled = false;
-  const res = bridge.listen(event, (payload) => {
-    if (!cancelled) {
-      handler(payload as TPayload);
+  return vulpiListen<TPayload>(event, handler);
+}
+
+export async function copyTextSafe(text: string): Promise<boolean> {
+  if (vulpiIsBridgeAvailable()) {
+    try {
+      await clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below
     }
-  });
-  if (res instanceof Promise) {
-    res.then(
-      (fn) => {
-        if (cancelled) fn();
-        else cleanup = fn;
-      },
-      () => undefined
-    );
-  } else {
-    cleanup = res;
   }
-  return () => {
-    cancelled = true;
-    cleanup?.();
-  };
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export async function printOrExportPdfSafe(): Promise<string> {
+  if (vulpiIsBridgeAvailable()) {
+    try {
+      const res = await printing.exportPdf({ window: "main", pageSize: "A4" });
+      if (res.path) {
+        return `Exported PDF via Vulpi printing: ${res.path}`;
+      }
+      return "Triggered native Vulpi PDF export.";
+    } catch {
+      try {
+        await printing.print({ window: "main" });
+        return "Opened native Vulpi print dialog.";
+      } catch {
+        // Fallback to window.print
+      }
+    }
+  }
+  if (typeof window !== "undefined" && typeof window.print === "function") {
+    window.print();
+    return "Opened browser print / Save as PDF dialog.";
+  }
+  return "Print export unavailable in headless environment.";
 }

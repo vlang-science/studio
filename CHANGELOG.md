@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- **Vulpi `v0.25.0` Native Desktop Upgrade (`desktop/`, `vulpi.config.json`):**
+  - Multi-window capability isolation (`main`, read-only `inspector`, zero-native-plugin
+    `mcp-app`) in `vulpi.config.json` and `desktop/vulpi.capabilities.json`.
+  - Native file associations (`.vnb.json`, `.ipynb`, `.csv`, `.parquet`, `.arrow`, `.gguf`),
+    `vlang-studio://` deep-link scheme, `require_sandbox: true`, `freeze_prototype: true`, and
+    Ed25519 updater configuration.
+  - Wired Vulpi `v0.25.0` plugins: `plugin-sql` SQLite Experiment & Run Tracker (versioned
+    migrations + host-declared named statements on Unix, pure-V fallback on Windows),
+    `plugin-storage`, `plugin-terminal` (confined `libwitty-vt` / builtin-v),
+    `plugin-confinement`, `plugin-osinfo`, `plugin-power`, `plugin-i18n`, `plugin-deep-link`,
+    `GrantRegistry`, `AssetRegistry`, and `BinaryStore`.
+  - Migrated `desktop/frontend/` to official `@vulpi-apps/*` `0.25.0` packages with automatic
+    loopback HTTP fallback for browser mode (`studio --serve`).
+- **Embedded `vlang-science/science-mcp` v0.2.0 (`server/`, `desktop/`):**
+  - Mounted `science_mcp.server.ScienceMCPServer` in-process on `/mcp`, `/mcp/server-card`, and
+    `/.well-known/mcp/server-card.json`, exposing all 32 bounded tools and 10 embedded
+    WCAG 2.2 AA `ui://vlang-science/*` MCP Apps.
+- **Core Reactive Engine & Visual Pipelines (`core/`, `viz/`):**
+  - Parallel DAG reactive scheduler (`core/scheduler.v`) using `sync.with_task_group`,
+    cooperative `CancellationToken`, and streaming `ProgressEvent` callbacks.
+  - Collaborative CRDT cell text buffers (`core/crdt.v`) backed by `datatypes.crdt.TextCRDT`.
+  - Visual Node-Flow Pipeline engine (`core/pipeline.v`) with cycle detection, topological
+    execution, bidirectional `VisualPipeline <-> Notebook` conversion, and 10 curated 1-click
+    starter templates covering every Vlang Science domain.
+  - Bidirectional Jupyter nbformat v4.5 `.ipynb` importer/exporter (`core/ipynb.v`) preserving
+    hard `SandboxPolicy` invariants.
+  - Expanded typed kernel catalog from 12 to 36 bounded kernels spanning VSL, VTL, VDL, VQL,
+    VPQC (zero-secret), llama.v, LangChainV, VSciML, VSim (`simulation_only: true`), Science-MCP,
+    Viz, and Docs.
+  - Added `vlib/svg` chart and rasterizer engine (`viz/svg_engine.v`) and print-ready HTML/PDF
+    report exporter (`server/exporter.v`).
+- **WCAG 2.2 AA 6-Tab Workbench UI (`desktop/frontend/`):**
+  - Ecosystem Hub and 10-Domain Starter Gallery, Visual Node-Flow Pipeline Canvas, Reactive
+    Notebook, Experiment and Run Tracker, Embedded AI and MCP Apps Panel, Security and
+    Diagnostics, collapsible Witty Terminal drawer, Command Palette (`Ctrl/Cmd+K`), and
+    Light/Dark/High-Contrast themes.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

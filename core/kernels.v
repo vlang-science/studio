@@ -37,9 +37,9 @@ pub:
 	total_ms       f64
 }
 
-// registered_kernels returns the complete list of deterministic sandboxed kernels.
+// registered_kernels returns the complete list of 36 deterministic sandboxed kernels across all 10 Vlang Science domains.
 pub fn registered_kernels() []KernelDescriptor {
-	return [
+	mut base := [
 		KernelDescriptor{
 			id:          'markdown.render'
 			domain:      'docs'
@@ -101,6 +101,8 @@ pub fn registered_kernels() []KernelDescriptor {
 			description: 'Renders a WCAG 2.2 AA AI agent/eval trace timeline SVG'
 		},
 	]
+	base << extended_kernel_descriptors()
+	return base
 }
 
 fn is_registered_kernel(id string) bool {
@@ -195,7 +197,7 @@ pub fn execute_cell(cell Cell, upstream map[string]CellOutput, policy SandboxPol
 		'viz.line_plot' { run_viz_line_plot_kernel(cell, upstream)! }
 		'viz.pqc_risk' { run_viz_pqc_kernel(cell)! }
 		'viz.ai_trace' { run_viz_trace_kernel(cell)! }
-		else { return error('sandbox: unsupported kernel `${cell.kernel}`') }
+		else { dispatch_extended_kernel(cell)! }
 	}
 	elapsed_ms := f64(sw.elapsed().microseconds()) / 1000.0
 	if elapsed_ms > f64(policy.timeout_ms) {
