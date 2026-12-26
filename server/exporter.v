@@ -6,6 +6,7 @@ import json2
 import strings
 import studio.core
 import studio.viz
+import x.markdown
 
 // BundleExportConfig configures static `.vnb.json` and HTML-fragment export for `vlang-science.github.io`.
 @[params]
@@ -85,6 +86,16 @@ pub fn validate_safe_svg(svg string) ! {
 	}
 }
 
+// render_safe_markdown_html renders CommonMark + GFM markdown to HTML with raw HTML stripped (`unsafe_: false`).
+pub fn render_safe_markdown_html(src string) string {
+	return markdown.to_html(src,
+		extensions:    markdown.gfm()
+		renderer_opts: markdown.RendererOptions{
+			unsafe_: false
+		}
+	).trim_space()
+}
+
 // export_static_bundle executes cells under `SandboxPolicy` and emits a zero-execution static HTML+JSON bundle.
 pub fn export_static_bundle(nb core.Notebook, cfg BundleExportConfig) !StaticBundle {
 	core.validate_policy(nb.policy)!
@@ -119,7 +130,11 @@ pub fn export_static_bundle(nb core.Notebook, cfg BundleExportConfig) !StaticBun
 			c.id
 		})}</strong> <code>${html.escape(c.kernel)}</code> <span>deps: ${html.escape(deps)}</span></div>')
 		if c.output.text.len > 0 {
-			sb.writeln('    <pre class="vnb-cell-text">${html.escape(c.output.text)}</pre>')
+			if c.kernel == 'markdown.render' {
+				sb.writeln('    <div class="vnb-cell-markdown">${render_safe_markdown_html(c.output.text)}</div>')
+			} else {
+				sb.writeln('    <pre class="vnb-cell-text">${html.escape(c.output.text)}</pre>')
+			}
 		}
 		if cfg.include_svg_previews && c.output.svg.len > 0 {
 			validate_safe_svg(c.output.svg)!

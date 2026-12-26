@@ -1,5 +1,7 @@
 module core
 
+import x.secret
+
 // max_allowed_cells_cap is the hard upper bound on cells per sandboxed notebook.
 pub const max_allowed_cells_cap = 256
 
@@ -124,4 +126,45 @@ pub fn validate_kernel_request(policy SandboxPolicy, kernel_id string, cell_coun
 			}
 		}
 	}
+}
+
+const sensitive_param_tokens = [
+	'api_key',
+	'apikey',
+	'secret',
+	'token',
+	'password',
+	'passwd',
+	'authorization',
+	'private_key',
+	'credential',
+]
+
+// wrap_sensitive_value wraps a sensitive string in V stdlib `x.secret.Secret` so formatting and JSON encoding redact it.
+pub fn wrap_sensitive_value(value string) secret.Secret {
+	return secret.new(value)
+}
+
+// is_sensitive_param_key reports whether `key` names a credential or secret parameter that should be redacted in logs or exports.
+pub fn is_sensitive_param_key(key string) bool {
+	lower := key.trim_space().to_lower()
+	for tok in sensitive_param_tokens {
+		if lower.contains(tok) {
+			return true
+		}
+	}
+	return false
+}
+
+// redact_sensitive_params returns a copy of `params` where sensitive values are replaced via `x.secret` redaction.
+pub fn redact_sensitive_params(params map[string]string) map[string]string {
+	mut out := map[string]string{}
+	for k, v in params {
+		if is_sensitive_param_key(k) {
+			out[k] = secret.new(v).str()
+		} else {
+			out[k] = v
+		}
+	}
+	return out
 }

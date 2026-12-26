@@ -212,3 +212,26 @@ fn test_untrusted_vnb_json_svg_xss_cannot_bypass_execution_or_exporter() {
 	b_quote := export_static_bundle(nb_quote) or { panic(err) }
 	assert b_quote.manifest_json.contains('nb-\\"quoted\\"')
 }
+
+fn test_safe_markdown_html_rendering_and_xss_stripping() {
+	md := '# Studio Heading\n\n| Col | Val |\n|---|---|\n| a | **bold** |\n\n<img src=x onerror=alert(1)>'
+	rendered := render_safe_markdown_html(md)
+	assert rendered.contains('<h1>Studio Heading</h1>')
+	assert rendered.contains('<table>')
+	assert rendered.contains('<strong>bold</strong>')
+	assert !rendered.contains('onerror=')
+	assert !rendered.contains('<img')
+
+	mut nb := core.new_notebook(id: 'md-export') or { panic(err) }
+	nb.add_cell(core.Cell{
+		id:     'notes'
+		title:  'Notes'
+		kind:   .markdown
+		kernel: 'markdown.render'
+		source: '## Summary\n\n- [x] Verified **GFM** rendering'
+	}) or { panic(err) }
+	bundle := export_static_bundle(nb) or { panic(err) }
+	assert bundle.html_fragment.contains('<div class="vnb-cell-markdown">')
+	assert bundle.html_fragment.contains('<h2>Summary</h2>')
+	assert bundle.html_fragment.contains('<strong>GFM</strong>')
+}
