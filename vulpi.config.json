@@ -72,7 +72,7 @@
     "freeze_prototype": true,
     "bridge_main_frame_only": true,
     "capabilities_file": "desktop/vulpi.capabilities.json",
-    "csp": "default-src 'self' vulpi:; script-src 'self' vulpi:; style-src 'self' 'unsafe-inline' vulpi:; img-src 'self' data: blob: vulpi: asset:; font-src 'self' data: vulpi:; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self' vulpi:; frame-ancestors 'none'"
+    "csp": "default-src 'self' vulpi:; script-src 'self' vulpi:; style-src 'self' 'unsafe-inline' vulpi:; img-src 'self' data: blob: vulpi: asset:; font-src 'self' data: vulpi:; connect-src 'none'; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self' vulpi:; frame-ancestors 'none'"
   },
   "capabilities": {
     "allowed_origins": ["vulpi://app"],
@@ -244,7 +244,7 @@
       "allow_insecure_http": false,
       "allowed_origins": [],
       "navigation_allowlist": [],
-      "csp": "default-src 'self' vulpi:; script-src 'self' vulpi:; style-src 'self' 'unsafe-inline' vulpi:; img-src 'self' data: blob: vulpi: asset:; font-src 'self' data: vulpi:; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self' vulpi:; frame-ancestors 'none'"
+      "csp": "default-src 'self' vulpi:; script-src 'self' vulpi:; style-src 'self' 'unsafe-inline' vulpi:; img-src 'self' data: blob: vulpi: asset:; font-src 'self' data: vulpi:; connect-src 'none'; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self' vulpi:; frame-ancestors 'none'"
     }
   },
   "updater": {

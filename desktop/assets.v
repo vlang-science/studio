@@ -9,7 +9,7 @@ pub const app_origin = 'vulpi://app'
 pub const app_entry_url = 'vulpi://app/index.html'
 
 // studio_csp is the strict Content-Security-Policy applied to `vulpi://app/` assets.
-pub const studio_csp = "default-src 'self' vulpi:; script-src 'self' vulpi:; style-src 'self' 'unsafe-inline' vulpi:; img-src 'self' data: blob: vulpi: asset:; font-src 'self' data: vulpi:; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self' vulpi:; frame-ancestors 'none'"
+pub const studio_csp = "default-src 'self' vulpi:; script-src 'self' vulpi:; style-src 'self' 'unsafe-inline' vulpi:; img-src 'self' data: blob: vulpi: asset:; font-src 'self' data: vulpi:; connect-src 'none'; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self' vulpi:; frame-ancestors 'none'"
 
 // mcp_app_csp is the isolated zero-network CSP enforced on sandboxed `ui://vlang-science/*` MCP Apps.
 pub const mcp_app_csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'"

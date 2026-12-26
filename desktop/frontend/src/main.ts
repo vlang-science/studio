@@ -255,10 +255,10 @@ async function handleCallMcpTool(): Promise<void> {
     if (res.ui_uri && res.ui_uri.startsWith("ui://vlang-science/")) {
       const slug = res.ui_uri.replace("ui://vlang-science/", "");
       await handleSelectMcpView(slug);
-      setTimeout(() => {
-        const frame = document.getElementById("mcp-app-frame") as HTMLIFrameElement | null;
-        if (frame?.contentWindow) {
-          frame.contentWindow.postMessage(
+      const frame = document.getElementById("mcp-app-frame") as HTMLIFrameElement | null;
+      if (frame) {
+        const deliver = (): void => {
+          frame.contentWindow?.postMessage(
             {
               jsonrpc: "2.0",
               method: "ui/notifications/tool-result",
@@ -266,8 +266,9 @@ async function handleCallMcpTool(): Promise<void> {
             },
             "*"
           );
-        }
-      }, 120);
+        };
+        frame.addEventListener("load", deliver, { once: true });
+      }
     }
     setStatus(`Science-MCP tool '${res.tool}' completed cleanly.`);
   } catch (err) {
