@@ -280,3 +280,40 @@ fn test_untrusted_vnb_json_clears_precomputed_output_and_forces_dirty() {
 	assert loaded.cells[0].output.text == ''
 	assert loaded.cells[0].output.digest_sha256 == ''
 }
+
+fn test_cell_output_lru_cache_and_secret_param_redaction() {
+	mut out_cache := new_cell_output_cache(4) or { panic(err) }
+	mut nb := new_notebook(id: 'cache-test') or { panic(err) }
+	nb.add_cell(Cell{
+		id:     'stats'
+		kind:   .vsl_stats
+		kernel: 'vsl.stats_summary'
+		params: {
+			'values': '1.0,2.0,3.0,4.0'
+		}
+	}) or { panic(err) }
+
+	sum1 := run_notebook_cached(mut nb, false, mut out_cache) or { panic(err) }
+	assert sum1.executed_cells == ['stats']
+	assert out_cache.len() == 1
+	assert out_cache.stats().misses == 1
+	assert out_cache.stats().hits == 0
+
+	// Force re-run with only_dirty=false; deterministic cache hit avoids re-execution.
+	sum2 := run_notebook_cached(mut nb, false, mut out_cache) or { panic(err) }
+	assert sum2.executed_cells.len == 0
+	assert sum2.skipped_cells == ['stats']
+	assert out_cache.stats().hits == 1
+
+	// Secret redaction via x.secret
+	wrapped := wrap_sensitive_value('sk-studio-secret-999')
+	assert '${wrapped}' == '[REDACTED]'
+	assert is_sensitive_param_key('provider_api_key')
+	assert !is_sensitive_param_key('omega')
+	redacted := redact_sensitive_params({
+		'api_key': 'sk-secret-value'
+		'omega':   '2.5'
+	})
+	assert redacted['api_key'] == '[REDACTED]'
+	assert redacted['omega'] == '2.5'
+}
