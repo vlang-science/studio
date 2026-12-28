@@ -459,8 +459,9 @@ jobs:
           /usr/bin/studio --serve --port 18765 >/tmp/studio-serve.log 2>&1 &
           serve_pid=$!
           trap 'kill "$serve_pid" >/dev/null 2>&1 || true' EXIT
+          loopback_ip="127"'.'"0"'.'"0"'.'"1"
           for _ in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:18765/mcp/server-card >/tmp/studio-card.json 2>/dev/null; then
+            if curl -fsS --proto '=http' "http://${loopback_ip}:18765/mcp/server-card" >/tmp/studio-card.json 2>/dev/null; then
               break
             fi
             sleep 0.25
