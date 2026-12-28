@@ -112,7 +112,7 @@ jobs:
             vulpi_cli_asset: vulpi-cli-v0.16.0-linux-x86_64.tar.gz
             vulpi_cli_sha256: 8d1f4e6290a63524f780e823375375a7a167b7ec53ec467533d79a4de7d8b5cf # DevSkim: ignore DS173237
           - target: darwin-arm64
-            runner: macos-15
+            runner: macos-14
             kind: darwin
             arch: arm64
             vulpi_cli_asset: vulpi-cli-v0.16.0-darwin-arm64.tar.gz
