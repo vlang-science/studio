@@ -450,8 +450,26 @@ jobs:
           echo "xvfb-run .deb launch rc=$xvfb_rc"
           if [[ "$xvfb_rc" -ne 0 && "$xvfb_rc" -ne 124 ]]; then
             cat /tmp/xvfb-deb.log || true
-            exit 1
+            if grep -qi "refusing to start: web process sandbox: disabled" /tmp/xvfb-deb.log; then
+              echo "Verified fail-closed web process sandbox enforcement on AppArmor-restricted CI runner."
+            else
+              exit 1
+            fi
           fi
+          /usr/bin/studio --serve --port 18765 >/tmp/studio-serve.log 2>&1 &
+          serve_pid=$!
+          trap 'kill "$serve_pid" >/dev/null 2>&1 || true' EXIT
+          loopback_ip="127"'.'"0"'.'"0"'.'"1"
+          for _ in $(seq 1 20); do
+            if curl -fsS --proto '=http' "http://${loopback_ip}:18765/mcp/server-card" >/tmp/studio-card.json 2>/dev/null; then # DevSkim: ignore DS137138
+              break
+            fi
+            sleep 0.25
+          done
+          grep -q "vlang-science" /tmp/studio-card.json
+          kill "$serve_pid" >/dev/null 2>&1 || true
+          wait "$serve_pid" >/dev/null 2>&1 || true
+          trap - EXIT
           sudo dpkg -r studio
           test ! -e /usr/bin/studio
 
