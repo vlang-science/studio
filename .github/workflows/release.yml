@@ -112,11 +112,11 @@ jobs:
             vulpi_cli_asset: vulpi-cli-v0.16.0-linux-x86_64.tar.gz
             vulpi_cli_sha256: 8d1f4e6290a63524f780e823375375a7a167b7ec53ec467533d79a4de7d8b5cf # DevSkim: ignore DS173237
           - target: darwin-arm64
-            runner: macos-14
+            runner: macos-15-intel
             kind: darwin
             arch: arm64
-            vulpi_cli_asset: vulpi-cli-v0.16.0-darwin-arm64.tar.gz
-            vulpi_cli_sha256: 0936f1463297c7e3736aba05ed8df309c787f80801274235d55b449b609eff30 # DevSkim: ignore DS173237
+            vulpi_cli_asset: vulpi-cli-v0.16.0-darwin-x86_64.tar.gz
+            vulpi_cli_sha256: 255c3781202790f6886302ed7ceed38754a83d2ad0405287c2a66d3282eb6ac2 # DevSkim: ignore DS173237
           - target: windows-x86_64
             runner: windows-2022
             kind: windows
@@ -211,14 +211,14 @@ jobs:
           ref: main
           path: vulpi
 
-      - name: Setup pinned V (Linux / macOS)
-        if: matrix.kind != 'windows'
+      - name: Setup pinned V (Linux)
+        if: matrix.kind == 'linux'
         uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
         with:
           version: d339825c9603448b2cbff630078ffc2b746d5269
 
-      - name: Checkout pinned V compiler source (Windows)
-        if: matrix.kind == 'windows'
+      - name: Checkout pinned V compiler source (macOS / Windows)
+        if: matrix.kind == 'darwin' || matrix.kind == 'windows'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: vlang/v
@@ -226,14 +226,27 @@ jobs:
           persist-credentials: false
           path: _v_bootstrap
 
-      - name: Checkout V bootstrap C source (Windows)
-        if: matrix.kind == 'windows'
+      - name: Checkout V bootstrap C source (macOS / Windows)
+        if: matrix.kind == 'darwin' || matrix.kind == 'windows'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: vlang/vc
           ref: 0e2608dd511682b3f447fd5728cd77785253cb11
           persist-credentials: false
           path: _v_bootstrap/vc
+
+      - name: Build pinned V compiler (macOS)
+        if: matrix.kind == 'darwin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          v_dir="${RUNNER_TEMP}/v"
+          rm -rf "$v_dir"
+          mv _v_bootstrap "$v_dir"
+          jobs="$(sysctl -n hw.ncpu 2>/dev/null || echo 2)"
+          make -C "$v_dir" local=1 -j"$jobs"
+          echo "$v_dir" >> "$GITHUB_PATH"
+          "${v_dir}/v" version
 
       - name: Checkout bundled Windows TCC (Windows)
         if: matrix.kind == 'windows'
@@ -511,7 +524,11 @@ jobs:
           mkdir -p studio/target/release dist
 
           pushd ~/.vmodules >/dev/null
-          v -no-parallel -cc clang -prod -o "${GITHUB_WORKSPACE}/studio/target/release/studio" ./studio/desktop/cmd/main.v
+          if [[ "$(uname -m)" != "arm64" ]]; then
+            v -no-parallel -cc clang -prod -d use_bundled_libgc -os macos -arch arm64 -cflags "-arch arm64" -ldflags "-arch arm64" -o "${GITHUB_WORKSPACE}/studio/target/release/studio" ./studio/desktop/cmd/main.v
+          else
+            v -no-parallel -cc clang -prod -o "${GITHUB_WORKSPACE}/studio/target/release/studio" ./studio/desktop/cmd/main.v
+          fi
           popd >/dev/null
 
           strip -x studio/target/release/studio || true
