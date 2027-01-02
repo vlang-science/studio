@@ -211,7 +211,8 @@ jobs:
           WITTY_SHA256: "f46a660058fa967f3c03b96e9b76f7859768b415f235ec0ab4dd528df7291789" # DevSkim: ignore DS173237
         run: |
           mkdir -p "${RUNNER_TEMP}/witty-vt"
-          curl -fsSL "https://github.com/witty-terminal/witty/releases/download/${WITTY_VERSION}/witty-linux-x86_64.tar.gz" \
+          witty_repo="https://github.com/witty-terminal/witty"
+          curl -fsSL "${witty_repo}/releases/download/${WITTY_VERSION}/witty-linux-x86_64.tar.gz" \
             -o "${RUNNER_TEMP}/witty-vt/witty-linux-x86_64.tar.gz"
           echo "${WITTY_SHA256}  ${RUNNER_TEMP}/witty-vt/witty-linux-x86_64.tar.gz" | sha256sum -c -
           tar -xzf "${RUNNER_TEMP}/witty-vt/witty-linux-x86_64.tar.gz" -C "${RUNNER_TEMP}/witty-vt"
