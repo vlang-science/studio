@@ -4,6 +4,7 @@ import json2
 import os
 import studio.core
 import vulpi.ipc
+import vulpi.plugins.terminal as vterm
 import vulpi.runtime
 import vulpi.webview
 
@@ -407,5 +408,21 @@ fn test_webview_backend_config_and_headless_no_display_fail_closed() {
 		rt.shutdown()!
 	} $else {
 		assert false, 'expected NoDisplayError on headless Linux'
+	}
+}
+
+fn test_studio_terminal_witty_0_0_17_probe() {
+	policy := studio_terminal_policy(os.getwd(), false)
+	assert policy.prefer_witty_vt
+	lib_override := os.getenv('VULPI_WITTY_VT_LIB').trim_space()
+	if lib_override != '' {
+		info := vterm.probe_witty_vt_library() or {
+			assert false, 'expected libwitty-vt at ${lib_override} to load cleanly'
+			return
+		}
+		assert info.backend == 'libwitty-vt'
+		assert info.witty_vt_available
+		assert info.abi_version.starts_with('witty-vt-')
+		assert info.library_path == lib_override
 	}
 }

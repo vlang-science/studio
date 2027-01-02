@@ -2,7 +2,7 @@
   "$schema": "https://vulpi-apps.github.io/schemas/v1/vulpi.config.schema.json",
   "app_id": "io.vlangscience.studio",
   "name": "Vlang Science Studio",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Native scientific computing, AI, quantum, PQC, data, and visual-pipeline workbench powered by Vulpi and Science-MCP",
   "entry": "desktop/cmd/main.v",
   "distDir": "desktop/dist",

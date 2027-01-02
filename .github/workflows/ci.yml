@@ -205,6 +205,18 @@ jobs:
           ln -sfn "$HOME/.vmodules/science-mcp" "$HOME/.vmodules/science_mcp"
           mv ./vulpi "$HOME/.vmodules/vulpi"
 
+      - name: Install Witty 0.0.17 libwitty-vt (SHA-256 verified)
+        env:
+          WITTY_VERSION: "0.0.17"
+          WITTY_SHA256: "f46a660058fa967f3c03b96e9b76f7859768b415f235ec0ab4dd528df7291789" # DevSkim: ignore DS173237
+        run: |
+          mkdir -p "${RUNNER_TEMP}/witty-vt"
+          curl -fsSL "https://github.com/witty-terminal/witty/releases/download/${WITTY_VERSION}/witty-linux-x86_64.tar.gz" \
+            -o "${RUNNER_TEMP}/witty-vt/witty-linux-x86_64.tar.gz"
+          echo "${WITTY_SHA256}  ${RUNNER_TEMP}/witty-vt/witty-linux-x86_64.tar.gz" | sha256sum -c -
+          tar -xzf "${RUNNER_TEMP}/witty-vt/witty-linux-x86_64.tar.gz" -C "${RUNNER_TEMP}/witty-vt"
+          echo "VULPI_WITTY_VT_LIB=${RUNNER_TEMP}/witty-vt/witty/lib/libwitty-vt.so.0.1.0" >> "${GITHUB_ENV}"
+
       - name: Run sequential package tests and examples
         run: |
           cd "$HOME/.vmodules"

@@ -1,6 +1,6 @@
 {
   "name": "vlang-science-studio-desktop",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Vulpi v0.25.0 native desktop and browser workbench frontend for Vlang Science Studio",
   "type": "module",
