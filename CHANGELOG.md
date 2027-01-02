@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-02
+
+### Added
+- **Witty `0.0.17` `libwitty-vt` Verification (`desktop/`, `.github/workflows/ci.yml`):**
+  - Added SHA-256-verified `witty-terminal/witty` `0.0.17` (`libwitty-vt.so.0.1.0`)
+    integration to Studio CI and `test_studio_terminal_witty_0_0_17_probe` in
+    `desktop/desktop_test.v`, verified end-to-end against `vulpi.plugins.terminal`
+    (`vulpi-apps/vulpi#321`).
+
+### Changed
+- Updated `v.mod` dependency pins to the latest stable Vlang Science releases
+  (`vsl@v0.2.1`, `vtl@v0.2.1`, `vdl@v0.3.1`, `vsim@v0.2.1`, `vpqc@v0.5.1`,
+  `vql@v0.4.0`, `langchainv@v0.3.0`, `vsciml@v0.1.2`, `science_mcp@v0.2.0`).
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
